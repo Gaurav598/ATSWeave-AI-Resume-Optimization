@@ -61,6 +61,7 @@ export function ResumeEditor({ resumeId }: { resumeId: string }) {
 
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingContent = useRef<ResumeContent | null>(null);
+  const seededResumeId = useRef<string | null>(null);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 900px)");
@@ -102,10 +103,11 @@ export function ResumeEditor({ resumeId }: { resumeId: string }) {
   // profile import) set the draft directly; re-running here would overwrite
   // them with the copy that was fetched on load.
   useEffect(() => {
-    if (!resume?.id) return;
+    if (!resume?.id || seededResumeId.current === resume.id) return;
+    seededResumeId.current = resume.id;
     setDraft(resume.contentJson);
     setSaveState("idle");
-  }, [resume?.id]);
+  }, [resume?.id, resume?.contentJson]);
 
   const save = useMutation({
     mutationFn: async (payload: {
@@ -301,7 +303,7 @@ export function ResumeEditor({ resumeId }: { resumeId: string }) {
 
   return (
     <div className="flex h-[calc(100dvh-64px)] flex-col bg-background">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2 sm:gap-3 sm:px-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card/85 px-3 py-2 backdrop-blur-xl sm:gap-3 sm:px-4">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <Input
             key={resume.id}
