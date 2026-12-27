@@ -31,7 +31,7 @@ services:
     build:
       context: .
       target: builder
-    command: ["sh", "-c", "npx prisma db push --skip-generate && npx tsx prisma/seed.ts"]
+    command: ["sh", "-c", "npx prisma db push && npx tsx prisma/seed.ts"]
     environment:
       - DATABASE_URL=postgresql://atsweave_dev:atsweave_dev@postgres:5432/atsweave_dev
     depends_on:
@@ -39,11 +39,36 @@ services:
         condition: service_healthy
     restart: "no"
 
+  worker:
+    build:
+      context: .
+      target: builder
+    restart: unless-stopped
+    command: ["npx", "tsx", "scripts/worker.ts"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - DATABASE_URL=postgresql://atsweave_dev:atsweave_dev@postgres:5432/atsweave_dev
+      - REDIS_URL=redis://redis:6379
+      - JOB_EXECUTION_MODE=bullmq
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
+
   latex:
     profiles: ["latex"]
     build: ./latex-service
+    restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080"
+    environment:
+      - LATEX_SERVICE_TOKEN=${LATEX_SERVICE_TOKEN:-}
+      - LATEX_MAX_CONCURRENCY=2
 
   app:
     build:
@@ -59,6 +84,7 @@ services:
       - HOSTNAME=0.0.0.0
       - DATABASE_URL=postgresql://atsweave_dev:atsweave_dev@postgres:5432/atsweave_dev
       - REDIS_URL=redis://redis:6379
+      - JOB_EXECUTION_MODE=bullmq
       - NEXT_PUBLIC_SITE_URL=http://localhost:3000
       - AUTH_URL=http://localhost:3000
     depends_on:

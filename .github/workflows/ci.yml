@@ -42,7 +42,7 @@ jobs:
       - run: npm ci
       - run: npx prisma validate
       - run: npm run db:generate
-      - run: npx prisma db push --skip-generate
+      - run: npx prisma db push
       - run: node --import tsx prisma/seed.ts
       - run: npx next typegen
       - run: npx tsc --noEmit

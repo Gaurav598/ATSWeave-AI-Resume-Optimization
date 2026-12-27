@@ -3,7 +3,8 @@ import { analyzeMatch } from "@/lib/ai/match";
 import { stripFabrications, validateRewrite } from "@/lib/ai/validate";
 import { scoreAts } from "@/lib/ats/score";
 import { injectLatex } from "@/lib/latex/inject";
-import { renderResumePdf } from "@/lib/resume-doc/render";
+import { compileLatexRemote, getPdfEnginePreference } from "@/lib/latex/compile-remote";
+import { resumePlainText } from "@/lib/resume-doc/plain-text";
 import type {
   AtsBreakdown,
   GenerationStep,
@@ -57,6 +58,7 @@ export async function runAtsPipeline(options: {
   latexTemplate: string;
   templateSlug?: string | null;
   confirmedKeywords?: string[];
+  skipPdfBuffer?: boolean;
   emit?: (event: PipelineEvent) => void | Promise<void>;
 }) {
   const emit = options.emit ?? (() => undefined);
@@ -112,10 +114,41 @@ export async function runAtsPipeline(options: {
 
   await emit({ type: "step", step: "compile", status: "running" });
   const latexSource = injectLatex(options.latexTemplate, sanitized);
-  const rendered = await renderResumePdf({
-    content: sanitized,
-    templateSlug: options.templateSlug,
-  });
+  let rendered: { pdf: Buffer | null; text: string; engine: "react-pdf" | "tectonic" };
+  if (options.skipPdfBuffer) {
+    if (getPdfEnginePreference() === "tectonic") {
+      try {
+        const compiled = await compileLatexRemote(latexSource);
+        rendered = {
+          pdf: null,
+          text: compiled.text.trim() || resumePlainText(sanitized, options.templateSlug),
+          engine: "tectonic",
+        };
+      } catch (err) {
+        console.warn(
+          `[pipeline] Tectonic unavailable, scoring plain text fallback: ${err instanceof Error ? err.message : err}`,
+        );
+        rendered = {
+          pdf: null,
+          text: resumePlainText(sanitized, options.templateSlug),
+          engine: "react-pdf",
+        };
+      }
+    } else {
+      rendered = {
+        pdf: null,
+        text: resumePlainText(sanitized, options.templateSlug),
+        engine: "react-pdf",
+      };
+    }
+  } else {
+    const { renderResumePdf } = await import("@/lib/resume-doc/render");
+    rendered = await renderResumePdf({
+      content: sanitized,
+      templateSlug: options.templateSlug,
+      latexSource,
+    });
+  }
   await emit({ type: "step", step: "compile", status: "done" });
 
   await emit({ type: "step", step: "score", status: "running" });

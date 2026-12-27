@@ -1,4 +1,4 @@
-import { getJobBuffer, onJobEvent } from "@/lib/jobs/events";
+import { getJobBufferAsync, subscribeJobEvents } from "@/lib/jobs/events";
 import { prisma } from "@/lib/prisma";
 import { apiError, requireUser } from "@/lib/session";
 
@@ -19,7 +19,7 @@ export async function GET(request: Request) {
 
     const encoder = new TextEncoder();
     const stream = new ReadableStream({
-      start(controller) {
+      async start(controller) {
         let closed = false;
         let off = () => {};
         let heartbeat: ReturnType<typeof setInterval> | null = null;
@@ -50,12 +50,20 @@ export async function GET(request: Request) {
 
         const send = (event: unknown) => sendRaw(`data: ${JSON.stringify(event)}\n\n`);
 
-        for (const event of getJobBuffer(jobId)) send(event);
-        off = onJobEvent(jobId, send);
+        request.signal.addEventListener("abort", close, { once: true });
+        if (request.signal.aborted) {
+          close();
+          return;
+        }
+
+        // Subscribe before replaying buffered events so nothing published during
+        // the replay fetch is dropped; client handlers are idempotent per step.
+        off = subscribeJobEvents(jobId, send);
+        for (const event of await getJobBufferAsync(jobId)) {
+          send(event);
+        }
         heartbeat = setInterval(() => sendRaw(`: ping\n\n`), 15_000);
         hardTimeout = setTimeout(close, 5 * 60 * 1000);
-        request.signal.addEventListener("abort", close, { once: true });
-        if (request.signal.aborted) close();
       },
     });
 

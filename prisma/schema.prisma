@@ -1,20 +1,20 @@
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 model User {
-  id            String    @id @default(cuid())
-  email         String    @unique
+  id            String       @id @default(cuid())
+  email         String       @unique
   name          String?
   image         String?
   emailVerified DateTime?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
   accounts      Account[]
   sessions      Session[]
   profile       UserProfile?
@@ -96,24 +96,24 @@ model ResumeTemplate {
 }
 
 model Resume {
-  id             String          @id @default(cuid())
-  userId         String
-  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  templateId     String
-  title          String
-  mode           String
-  jobDescription String?
-  latexSource    String
-  contentJson    Json?
+  id                String          @id @default(cuid())
+  userId            String
+  user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  templateId        String
+  title             String
+  mode              String
+  jobDescription    String?
+  latexSource       String
+  contentJson       Json?
   sourceContentJson Json?
-  pdfUrl         String?
-  plainText      String?
-  atsScore       Int?
-  matchedKeywords Json?
-  atsBreakdown   Json?
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
-  versions       ResumeVersion[]
+  pdfUrl            String?
+  plainText         String?
+  atsScore          Int?
+  matchedKeywords   Json?
+  atsBreakdown      Json?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  versions          ResumeVersion[]
 }
 
 model ResumeVersion {
@@ -151,9 +151,9 @@ model AiJob {
 }
 
 model AtsCheck {
-  id          String   @id @default(cuid())
-  userId      String?
-  score       Int
-  breakdown   Json
-  createdAt   DateTime @default(now())
+  id        String   @id @default(cuid())
+  userId    String?
+  score     Int
+  breakdown Json
+  createdAt DateTime @default(now())
 }

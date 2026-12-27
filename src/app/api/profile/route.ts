@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireUser, apiError } from "@/lib/session";
 import { ensureUserProfile } from "@/lib/profile";

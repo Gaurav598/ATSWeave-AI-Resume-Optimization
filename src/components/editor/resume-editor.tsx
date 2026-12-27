@@ -392,6 +392,48 @@ export function ResumeEditor({ resumeId }: { resumeId: string }) {
               size="sm"
               onClick={async () => {
                 try {
+                  toast.message("Compiling with Tectonic…", {
+                    description: "Uses the opt-in LaTeX service when enabled, otherwise falls back to React PDF.",
+                  });
+                  const res = await fetch(
+                    `/api/resumes/${resume.id}/pdf?engine=tectonic&download=1`,
+                    { cache: "no-store" },
+                  );
+                  if (!res.ok) {
+                    const body = (await res.json().catch(() => ({}))) as { error?: string };
+                    toast.error(body.error || "Could not compile PDF");
+                    return;
+                  }
+                  const blob = await res.blob();
+                  const used = res.headers.get("X-Pdf-Engine") || "react-pdf";
+                  const fellBack = res.headers.get("X-Pdf-Fallback") === "1";
+                  const url = URL.createObjectURL(blob);
+                  const link = document.createElement("a");
+                  link.href = url;
+                  link.download = `${(resume?.title || "resume").replace(/[^\w\- ]+/g, "").trim() || "resume"}-${used}.pdf`;
+                  document.body.appendChild(link);
+                  link.click();
+                  link.remove();
+                  URL.revokeObjectURL(url);
+                  if (fellBack) {
+                    toast.message("Tectonic unavailable — exported with React PDF", {
+                      description: "Start the optional service with: docker compose --profile latex up",
+                    });
+                  } else {
+                    toast.success("Compiled and downloaded via Tectonic LaTeX");
+                  }
+                } catch {
+                  toast.error("Could not compile PDF");
+                }
+              }}
+            >
+              Compile LaTeX PDF
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                try {
                   await navigator.clipboard.writeText(liveLatexSource);
                   toast.success("Copied LaTeX source");
                 } catch {

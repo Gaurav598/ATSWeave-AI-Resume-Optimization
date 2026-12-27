@@ -3,6 +3,8 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { coerceRewriteResult } from "../src/lib/ai/parse";
+import { getJobBuffer, pushJobEvent, subscribeJobEvents } from "../src/lib/jobs/events";
+import { findUnsafeLatexDirective } from "../src/lib/latex/compile-remote";
 import { createMockProvider } from "../src/lib/ai/mock";
 import { analyzeMatch } from "../src/lib/ai/match";
 import { stripFabrications, validateRewrite } from "../src/lib/ai/validate";
@@ -205,4 +207,32 @@ test("mock provider leaves uppercase acronyms like LED intact when upgrading ver
   const bullet = rewritten.content.experience[0].bullets[0];
   assert.ok(bullet.includes("Spearheaded"), "should upgrade 'Led'");
   assert.ok(bullet.includes("LED display"), "must not mutate uppercase acronym 'LED'");
+});
+
+test("findUnsafeLatexDirective blocks shell-escape, Lua, and traversal primitives", () => {
+  assert.ok(findUnsafeLatexDirective("\\immediate\\write18{id}"));
+  assert.ok(findUnsafeLatexDirective("\\directlua{os.execute('ls')}"));
+  assert.ok(findUnsafeLatexDirective("\\input{/etc/passwd}"));
+  assert.ok(findUnsafeLatexDirective("\\include{../secret}"));
+  assert.ok(findUnsafeLatexDirective("\\openin\\myread=file.tex"));
+  assert.equal(findUnsafeLatexDirective("\\documentclass{article}\\begin{document}Hello\\end{document}"), null);
+});
+
+test("job event bus buffers and notifies subscribers in-memory without Redis", () => {
+  const prevRedis = process.env.REDIS_URL;
+  delete process.env.REDIS_URL;
+  try {
+    const jobId = `test-job-${Date.now()}`;
+    const received: unknown[] = [];
+    const off = subscribeJobEvents(jobId, (event) => received.push(event));
+    pushJobEvent(jobId, { type: "step", step: "analyze", status: "running" });
+    pushJobEvent(jobId, { type: "done" });
+    off();
+    pushJobEvent(jobId, { type: "ignored" });
+
+    assert.equal(received.length, 2, "subscriber should receive events until unsubscribed");
+    assert.equal(getJobBuffer(jobId).length, 3, "buffer should retain pushed events for replay");
+  } finally {
+    if (prevRedis !== undefined) process.env.REDIS_URL = prevRedis;
+  }
 });

@@ -1,5 +1,5 @@
 import type { ResumeContent } from "@/lib/types";
-import { codingLines, hasSectionContent, skillRows } from "@/lib/resume-doc/document";
+import { codingLines, hasSectionContent, skillRows } from "@/lib/resume-doc/content-helpers";
 import { SECTION_LABELS, themeForSlug } from "@/lib/resume-doc/theme";
 import { formatDateLabel } from "@/lib/utils";
 

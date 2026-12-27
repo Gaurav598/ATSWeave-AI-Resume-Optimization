@@ -1,5 +1,5 @@
 import type { ResumeContent, SkillCategories, CodingProfiles } from "@/lib/types";
-import type { User, UserProfile } from "@prisma/client";
+import type { User, UserProfile } from "@/generated/prisma/client";
 import { exampleResume } from "@/lib/example-content";
 import { blankResume } from "@/lib/sample-resume";
 
