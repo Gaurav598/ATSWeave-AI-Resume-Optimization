@@ -53,8 +53,10 @@ export function createMockProvider(): AIProvider {
               if (/\bREST APIs?\b/i.test(next) && keywords.some((k) => /restful/i.test(k))) {
                 next = next.replace(/\bREST APIs?\b/gi, "RESTful APIs");
               }
-              if (/\bled\b/i.test(next) && /spearhead|lead/i.test(analysis.keyResponsibilities.join(" "))) {
-                next = next.replace(/\bled\b/i, "spearheaded");
+              if (/\b[Ll]ed\b/.test(next) && /spearhead|lead/i.test(analysis.keyResponsibilities.join(" "))) {
+                next = next.replace(/\b([Ll])ed\b/g, (_, first: string) =>
+                  first === "L" ? "Spearheaded" : "spearheaded",
+                );
               }
               return next;
             }),

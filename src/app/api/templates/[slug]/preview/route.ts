@@ -18,7 +18,8 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ slug: string }> },
 ) {
-  const { slug } = await params;
+  const { slug: rawSlug } = await params;
+  const slug = rawSlug.trim().toLowerCase();
   if (!isKnownTemplateSlug(slug)) return new Response("Unknown template", { status: 404 });
 
   let pdf = cache.get(slug);

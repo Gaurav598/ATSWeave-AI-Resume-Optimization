@@ -6,6 +6,7 @@
     "dev": "next dev",
     "setup": "prisma generate && prisma db push && tsx prisma/seed.ts",
     "verify": "tsx scripts/verify-pipeline.ts",
+    "test": "tsx --test scripts/run-tests.ts",
     "postinstall": "node scripts/copy-pdfjs-assets.mjs",
     "build": "prisma generate && node scripts/copy-pdfjs-assets.mjs && next build",
     "start": "next start",

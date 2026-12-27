@@ -21,7 +21,7 @@ function getQueue() {
   if (!url) return null;
   if (!queue) {
     redis = new IORedis(url, { maxRetriesPerRequest: null });
-    queue = new Queue("resumeforge", { connection: redis });
+    queue = new Queue("atsweave", { connection: redis });
   }
   return queue;
 }
@@ -60,7 +60,7 @@ export function createWorker(processor: (job: { name: string; data: JobPayload &
   if (!url) return null;
   const connection = new IORedis(url, { maxRetriesPerRequest: null });
   return new Worker(
-    "resumeforge",
+    "atsweave",
     async (job) => {
       await processor({ name: job.name, data: job.data as JobPayload & { jobId: string } });
     },

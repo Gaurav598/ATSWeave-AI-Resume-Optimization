@@ -107,6 +107,8 @@ export function MatchForm({ templateId }: { templateId: string }) {
       }
       setJd(data.text);
       await extract(data.text);
+    } catch {
+      toast.error("Import failed. Paste the job description manually.");
     } finally {
       setImporting(false);
     }

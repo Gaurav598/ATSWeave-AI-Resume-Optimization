@@ -21,14 +21,16 @@ export async function GET(
       where: { id: resume.templateId },
       select: { latexSource: true },
     });
-    const latex = template?.latexSource
-      ? injectLatex(template.latexSource, resume.contentJson as ResumeContent)
-      : resume.latexSource;
+    const latex =
+      template?.latexSource && resume.contentJson && typeof resume.contentJson === "object"
+        ? injectLatex(template.latexSource, resume.contentJson as ResumeContent)
+        : resume.latexSource;
+    const filename = `${resume.title.replace(/[^\w\- ]+/g, "").trim() || "resume"}.tex`;
 
     return new Response(latex, {
       headers: {
         "Content-Type": "application/x-tex; charset=utf-8",
-        "Content-Disposition": `attachment; filename="${resume.title.replace(/[^\w\- ]+/g, "") || "resume"}.tex"`,
+        "Content-Disposition": `attachment; filename="${filename}"`,
       },
     });
   } catch (error) {

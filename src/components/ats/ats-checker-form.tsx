@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
-import { FileUp, Loader2, X } from "lucide-react";
+import { ArrowRight, Copy, FileUp, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,6 +21,7 @@ type Result = {
     sectionScore: number;
     formattingScore: number;
     quantificationScore?: number;
+    actionVerbScore?: number;
     matched: string[];
     missing: string[];
     formattingIssues: string[];
@@ -137,6 +139,8 @@ export function AtsCheckerForm() {
                   return;
                 }
                 setResult(data);
+              } catch {
+                toast.error("Could not reach the ATS checker. Please try again.");
               } finally {
                 setLoading(false);
               }
@@ -206,12 +210,15 @@ export function AtsCheckerForm() {
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-sm">
-              <Stat label="Keywords" value={`${result.breakdown.keywordCoverage}%`} />
-              <Stat label="Must-have" value={`${result.breakdown.mustHaveCoverage}%`} />
-              <Stat label="Sections" value={`${result.breakdown.sectionScore}%`} />
-              <Stat label="Formatting" value={`${result.breakdown.formattingScore}%`} />
+              <Stat label="Keywords" value={result.breakdown.keywordCoverage} />
+              <Stat label="Must-have" value={result.breakdown.mustHaveCoverage} />
+              <Stat label="Sections" value={result.breakdown.sectionScore} />
+              <Stat label="Formatting" value={result.breakdown.formattingScore} />
               {typeof result.breakdown.quantificationScore === "number" && (
-                <Stat label="Quantified bullets" value={`${result.breakdown.quantificationScore}%`} />
+                <Stat label="Quantified bullets" value={result.breakdown.quantificationScore} />
+              )}
+              {typeof result.breakdown.actionVerbScore === "number" && (
+                <Stat label="Action verbs" value={result.breakdown.actionVerbScore} />
               )}
             </div>
 
@@ -254,7 +261,27 @@ export function AtsCheckerForm() {
             </div>
 
             <div>
-              <p className="text-xs uppercase tracking-wider text-muted-foreground">Missing from resume</p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs uppercase tracking-wider text-muted-foreground">Missing from resume</p>
+                {result.breakdown.missing.length > 0 ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-2 text-xs"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(result.breakdown.missing.join(", "));
+                        toast.success(`Copied ${result.breakdown.missing.length} missing keywords`);
+                      } catch {
+                        toast.error("Could not copy to clipboard");
+                      }
+                    }}
+                  >
+                    <Copy className="h-3.5 w-3.5" /> Copy missing
+                  </Button>
+                ) : null}
+              </div>
               <div className="mt-2 flex flex-wrap gap-2">
                 {result.breakdown.missing.slice(0, 20).map((k) => (
                   <Badge key={k} variant="outline">
@@ -263,6 +290,18 @@ export function AtsCheckerForm() {
                 ))}
               </div>
             </div>
+
+            <div className="rounded-2xl border border-accent/25 bg-accent/5 p-4">
+              <p className="text-sm font-medium text-foreground">Want to close these gaps cleanly?</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Open an ATS-safe template in the live editor and tailor your real experience with ATS Coach.
+              </p>
+              <Button size="sm" className="mt-3" asChild>
+                <Link href="/templates">
+                  Tailor in ATSWeave <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </Button>
+            </div>
           </div>
         )}
       </div>
@@ -270,11 +309,22 @@ export function AtsCheckerForm() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-2xl border border-border bg-muted/50 px-3 py-3">
-      <div className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</div>
-      <div className="mt-1 text-lg font-semibold text-foreground">{value}</div>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</span>
+        <span className="font-mono text-sm font-semibold tabular-nums text-foreground">{value}%</span>
+      </div>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-border">
+        <div
+          className={cn(
+            "h-full rounded-full transition-all duration-300",
+            value >= 75 ? "bg-emerald-500" : value >= 45 ? "bg-accent" : "bg-amber-500",
+          )}
+          style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
+        />
+      </div>
     </div>
   );
 }

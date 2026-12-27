@@ -33,7 +33,12 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const user = await requireUser();
-    const body = await request.json();
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
 
     // Tailoring one base resume per job is the common workflow, so copying an
     // existing one keeps its template, content and job description together.
@@ -55,6 +60,8 @@ export async function POST(request: Request) {
           sourceContentJson: source.sourceContentJson ?? undefined,
           plainText: source.plainText,
           atsScore: source.atsScore,
+          matchedKeywords: source.matchedKeywords ?? undefined,
+          atsBreakdown: source.atsBreakdown ?? undefined,
         },
       });
       await prisma.resumeVersion.create({
@@ -102,9 +109,12 @@ export async function POST(request: Request) {
       data: {
         userId: user.id,
         templateId: template.id,
-        title: body.title || `${template.name} — ${month}`,
+        title:
+          typeof body.title === "string" && body.title.trim()
+            ? body.title.trim()
+            : `${template.name} — ${month}`,
         mode,
-        jobDescription: body.jobDescription,
+        jobDescription: typeof body.jobDescription === "string" ? body.jobDescription : undefined,
         latexSource,
         contentJson: content as object,
       },

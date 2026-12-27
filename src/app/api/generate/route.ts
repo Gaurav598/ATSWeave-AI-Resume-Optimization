@@ -41,12 +41,18 @@ export async function POST(request: Request) {
       return Response.json({ error: "Daily AI quota reached. Upgrade or try tomorrow." }, { status: 429 });
     }
 
-    const body = await request.json();
-    if (!body.jd || String(body.jd).trim().length < 40) {
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
+    const jd = typeof body.jd === "string" ? body.jd : "";
+    if (jd.trim().length < 40) {
       return Response.json({ error: "Paste a fuller job description (at least ~40 characters)." }, { status: 400 });
     }
 
-    const template = await getTemplateByIdOrSlug(body.templateId);
+    const template = await getTemplateByIdOrSlug(typeof body.templateId === "string" ? body.templateId : "");
     if (!template?.latexSource) {
       return Response.json({ error: "Template not found in database" }, { status: 404 });
     }
@@ -66,9 +72,9 @@ export async function POST(request: Request) {
       data: {
         userId: user.id,
         templateId: template.id,
-        title: `${roleFromJd(body.jd) || content.targetRole || "Resume"} — ${month}`,
+        title: `${roleFromJd(jd) || content.targetRole || "Resume"} — ${month}`,
         mode: "ats_matched",
-        jobDescription: body.jd,
+        jobDescription: jd,
         latexSource,
         contentJson: content as object,
         sourceContentJson: content as object,
@@ -93,14 +99,14 @@ export async function POST(request: Request) {
         data: { status: "running", step: "analyze", progress: 5 },
       });
       try {
-        const result = await Promise.race([
+        const result = await withTimeout(
           runAtsPipeline({
-            jd: body.jd,
+            jd,
             profile: content,
             latexTemplate: template.latexSource,
             templateSlug: template.slug,
             confirmedKeywords: Array.isArray(body.confirmedKeywords)
-              ? (body.confirmedKeywords as string[])
+              ? body.confirmedKeywords.filter((k): k is string => typeof k === "string")
               : undefined,
             emit: async (event) => {
               pushJobEvent(jobId, event);
@@ -112,8 +118,9 @@ export async function POST(request: Request) {
               }
             },
           }),
-          timeout(120_000, "AI generation timed out") as Promise<never>,
-        ]);
+          120_000,
+          "AI generation timed out",
+        );
 
         await prisma.resume.update({
           where: { id: resume.id },
@@ -165,8 +172,18 @@ export async function POST(request: Request) {
   }
 }
 
-function timeout<T>(ms: number, message: string): Promise<T> {
-  return new Promise((_, reject) => setTimeout(() => reject(new Error(message)), ms));
+async function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(message)), ms);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 async function progressFor(step: string) {

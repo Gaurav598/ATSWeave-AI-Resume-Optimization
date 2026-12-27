@@ -23,6 +23,9 @@ export async function GET(
     const { id } = await params;
     const resume = await prisma.resume.findFirst({ where: { id, userId: user.id } });
     if (!resume) return new Response("Not found", { status: 404 });
+    if (!resume.contentJson || typeof resume.contentJson !== "object") {
+      return Response.json({ error: "Resume has no content to render" }, { status: 400 });
+    }
 
     const template = await prisma.resumeTemplate.findFirst({
       where: { id: resume.templateId },

@@ -90,12 +90,15 @@ export async function runAtsPipeline(options: {
   await emit({ type: "step", step: "rewrite", status: "done" });
 
   await emit({ type: "step", step: "validate", status: "running" });
+  // Validate raw model output first so blocked employers/schools/skills are
+  // surfaced in warnings, then sanitize and re-check the final output.
+  const rawWarnings = validateRewrite(options.profile, rewritten.content);
   const sanitized = stripFabrications(options.profile, rewritten.content);
-  sanitized.summary = rewritten.content.summary || sanitized.summary;
   // Providers report their own gaps, so dedupe on the skill rather than
   // listing the same missing keyword under two different wordings.
   const warnings = dedupeWarnings([
     ...rewritten.warnings,
+    ...rawWarnings,
     ...validateRewrite(options.profile, sanitized),
     ...match.genuinelyMissing.map((keyword) => ({
       type: "missing_skill" as const,

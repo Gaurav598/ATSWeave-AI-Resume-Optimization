@@ -120,6 +120,7 @@ export function scoreAts(options: {
     sectionScore: Math.round(sectionScore * 100),
     formattingScore: Math.round(formattingScore * 100),
     quantificationScore: Math.round(quantificationScore * 100),
+    actionVerbScore: Math.round(actionVerbScore * 100),
     matched: unique(matched),
     missing: unique(missing),
     formattingIssues,

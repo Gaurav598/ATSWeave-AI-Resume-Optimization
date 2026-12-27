@@ -2,7 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "framer-motion";
-import { Check, CircleAlert, CircleDashed, LoaderCircle } from "lucide-react";
+import { Check, CircleAlert, CircleDashed, Download, LoaderCircle } from "lucide-react";
+import { TailorDiff } from "@/components/generate/tailor-diff";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -251,8 +252,8 @@ export function GenerateView({ resumeId, jobId }: { resumeId: string; jobId: str
         )}
 
         {done && breakdown && (
-          <div className="mt-10 grid gap-8 lg:grid-cols-[0.7fr_1.3fr]">
-            <div className="grid place-items-start rounded-3xl border border-border bg-card p-8">
+          <div className="mt-10 grid gap-8 lg:grid-cols-[0.72fr_1.28fr]">
+            <div className="grid place-items-start rounded-3xl border border-border bg-card p-6 sm:p-8">
               <div className="mx-auto">
                 <div
                   className="grid h-40 w-40 place-items-center rounded-full"
@@ -266,13 +267,32 @@ export function GenerateView({ resumeId, jobId }: { resumeId: string; jobId: str
                 </div>
               </div>
               <p className="mt-4 w-full text-center text-sm text-muted-foreground">
-                Keyword match against this job description
+                Keyword &amp; structure match
               </p>
-              <p className="mt-2 w-full text-center text-xs text-muted-foreground">
-                Keywords {breakdown.keywordCoverage}% · Must-have {breakdown.mustHaveCoverage}% · Sections{" "}
-                {breakdown.sectionScore}%
-              </p>
-              <p className="mt-4 w-full text-center text-[11px] leading-relaxed text-muted-foreground">
+              <div className="mt-5 w-full space-y-2.5 text-xs">
+                {[
+                  { label: "Keywords", value: breakdown.keywordCoverage },
+                  { label: "Must-have", value: breakdown.mustHaveCoverage },
+                  { label: "Sections", value: breakdown.sectionScore },
+                  { label: "Quantified", value: breakdown.quantificationScore ?? 0 },
+                  { label: "Action verbs", value: breakdown.actionVerbScore ?? 0 },
+                  { label: "Formatting", value: breakdown.formattingScore },
+                ].map((metric) => (
+                  <div key={metric.label} className="space-y-1">
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">{metric.label}</span>
+                      <span className="font-mono font-semibold tabular-nums">{metric.value}%</span>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="h-full rounded-full bg-accent transition-all duration-300"
+                        style={{ width: `${Math.max(0, Math.min(100, metric.value))}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-5 w-full text-center text-[11px] leading-relaxed text-muted-foreground">
                 Our own keyword and structure analysis — not a score from Workday, Taleo, or any
                 employer&apos;s ATS.
               </p>
@@ -294,15 +314,25 @@ export function GenerateView({ resumeId, jobId }: { resumeId: string; jobId: str
                 </div>
               </div>
 
-              <BulletDiff
+              <TailorDiff
                 before={resume?.sourceContentJson ?? null}
                 after={resume?.contentJson ?? null}
-                missing={resume?.matchedKeywords?.missing ?? []}
+                missing={breakdown.missing ?? resume?.matchedKeywords?.missing ?? []}
               />
 
-              <Button className="mt-6" onClick={() => router.push(`/editor/${resumeId}`)}>
-                Looks good, continue to edit
-              </Button>
+              <div className="mt-6 flex flex-wrap gap-2.5">
+                <Button onClick={() => router.push(`/editor/${resumeId}`)}>
+                  Looks good, continue to edit
+                </Button>
+                <Button variant="secondary" asChild>
+                  <a href={`/api/resumes/${resumeId}/pdf?download=1`}>
+                    <Download className="h-4 w-4" /> Download PDF
+                  </a>
+                </Button>
+                <Button variant="outline" asChild>
+                  <a href={`/api/resumes/${resumeId}/tex`}>Download .tex</a>
+                </Button>
+              </div>
             </div>
           </div>
         )}
@@ -333,47 +363,5 @@ function BulletSnapshot({ content }: { content: ResumeContent | null }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-/** Shows only the bullets the rewrite actually changed, with the original underneath. */
-function BulletDiff({
-  before,
-  after,
-  missing,
-}: {
-  before: ResumeContent | null;
-  after: ResumeContent | null;
-  missing: string[];
-}) {
-  const originals = allBullets(before);
-  const rewritten = allBullets(after);
-  const originalSet = new Set(originals);
-  const changed = rewritten.filter((bullet) => !originalSet.has(bullet));
-
-  return (
-    <div className="mt-5 rounded-2xl border border-border p-4 text-sm">
-      <div className="mb-2 text-muted-foreground">
-        {changed.length ? `${changed.length} bullet${changed.length === 1 ? "" : "s"} rewritten` : "No bullets were rewritten"}
-      </div>
-      {changed.length ? (
-        <ul className="space-y-2">
-          {changed.slice(0, 6).map((bullet, index) => (
-            <li key={index} className="rounded-lg bg-accent/10 px-3 py-2">
-              {bullet}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-muted-foreground">
-          Your existing wording already matched this job description, so it was left alone.
-        </p>
-      )}
-      {missing.length ? (
-        <p className="mt-3 text-amber-700 dark:text-amber-300">
-          Wanted by this job but not in your profile, so not claimed: {missing.slice(0, 8).join(", ")}
-        </p>
-      ) : null}
-    </div>
   );
 }

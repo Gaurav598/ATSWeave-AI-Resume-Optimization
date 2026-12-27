@@ -47,4 +47,5 @@ jobs:
       - run: npx next typegen
       - run: npx tsc --noEmit
       - run: node --import tsx scripts/verify-pipeline.ts
+      - run: npm test
       - run: npm run build -- --webpack
