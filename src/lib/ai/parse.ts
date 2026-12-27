@@ -110,6 +110,23 @@ function coerceWarnings(raw: unknown): PipelineWarning[] {
   });
 }
 
+function coerceSkillCategories(
+  raw: unknown,
+  fallback: ResumeContent["skillCategories"],
+): ResumeContent["skillCategories"] {
+  if (!raw || typeof raw !== "object") return fallback;
+  const obj = raw as Record<string, unknown>;
+  const languages = asStringArray(obj.languages);
+  const frameworks = asStringArray(obj.frameworks);
+  const tools = asStringArray(obj.tools);
+  if (!languages.length && !frameworks.length && !tools.length) return fallback;
+  return {
+    languages: languages.length ? languages : fallback?.languages ?? [],
+    frameworks: frameworks.length ? frameworks : fallback?.frameworks ?? [],
+    tools: tools.length ? tools : fallback?.tools ?? [],
+  };
+}
+
 export function coerceRewriteResult(raw: unknown, fallback: ResumeContent): RewriteResult {
   const obj = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const nested = obj.content && typeof obj.content === "object" ? obj.content : obj;
@@ -127,7 +144,7 @@ export function coerceRewriteResult(raw: unknown, fallback: ResumeContent): Rewr
     portfolioUrl: asString(contentObj.portfolioUrl, fallback.portfolioUrl ?? ""),
     summary: asString(contentObj.summary, fallback.summary ?? ""),
     skills: skills.length ? skills : fallback.skills,
-    skillCategories: fallback.skillCategories,
+    skillCategories: coerceSkillCategories(contentObj.skillCategories, fallback.skillCategories),
     experience: coerceExperience(contentObj.experience, fallback.experience),
     education: coerceEducation(contentObj.education, fallback.education),
     projects: coerceProjects(contentObj.projects, fallback.projects),

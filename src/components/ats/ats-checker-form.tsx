@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
-import { FileUp, Loader2, X } from "lucide-react";
+import { ArrowRight, Copy, FileUp, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,6 +21,7 @@ type Result = {
     sectionScore: number;
     formattingScore: number;
     quantificationScore?: number;
+    actionVerbScore?: number;
     matched: string[];
     missing: string[];
     formattingIssues: string[];
@@ -45,11 +47,11 @@ export function AtsCheckerForm() {
   const [result, setResult] = useState<Result | null>(null);
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl gap-8 px-6 py-10 sm:px-8 lg:grid-cols-[1.05fr_0.95fr]">
+    <div className="mx-auto grid w-full max-w-6xl gap-8 px-5 py-14 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:py-20">
       <div>
         <p className="eyebrow">Free ATS match checker</p>
         <h1 className="mt-4 font-display text-4xl text-foreground md:text-5xl">
-          See how your resume aligns with a job description
+          See where your resume stands.
         </h1>
         <p className="mt-3 max-w-xl text-muted-foreground">
           Works with <strong className="font-medium text-foreground">any resume you already have</strong> — upload a PDF
@@ -57,15 +59,15 @@ export function AtsCheckerForm() {
         </p>
 
         <div className="mt-8 grid gap-4">
-          <label className="grid gap-2">
-            <span className="flex items-center justify-between text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              Job description
+          <div className="grid gap-2">
+            <div className="flex items-center justify-between text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              <label htmlFor="ats-job-description">Job description</label>
               <span className="flex gap-3 normal-case tracking-normal">
                 <button type="button" className="underline-offset-4 hover:underline" onClick={() => setJd("")}>
                   clear sample
                 </button>
               </span>
-            </span>
+            </div>
             <FileDrop
               label="Upload JD PDF"
               fileName={jdFileName}
@@ -79,11 +81,11 @@ export function AtsCheckerForm() {
                 })
               }
             />
-            <Textarea className="min-h-44" value={jd} onChange={(e) => setJd(e.target.value)} />
-          </label>
-          <label className="grid gap-2">
-            <span className="flex items-center justify-between text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              Resume
+            <Textarea id="ats-job-description" className="min-h-44" value={jd} onChange={(e) => setJd(e.target.value)} />
+          </div>
+          <div className="grid gap-2">
+            <div className="flex items-center justify-between text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              <label htmlFor="ats-resume-text">Resume</label>
               <button
                 type="button"
                 className="normal-case tracking-normal underline-offset-4 hover:underline"
@@ -95,7 +97,7 @@ export function AtsCheckerForm() {
               >
                 load sample
               </button>
-            </span>
+            </div>
             <FileDrop
               label="Upload resume PDF"
               fileName={resumeFileName}
@@ -110,6 +112,7 @@ export function AtsCheckerForm() {
               }
             />
             <Textarea
+              id="ats-resume-text"
               className="min-h-56"
               placeholder="Upload a PDF above, or paste resume text here."
               value={resumeText}
@@ -118,7 +121,7 @@ export function AtsCheckerForm() {
                 setResumeFileName(null);
               }}
             />
-          </label>
+          </div>
           <Button
             size="lg"
             disabled={loading || extracting !== null || jd.trim().length < 40 || resumeText.trim().length < 80}
@@ -136,6 +139,8 @@ export function AtsCheckerForm() {
                   return;
                 }
                 setResult(data);
+              } catch {
+                toast.error("Could not reach the ATS checker. Please try again.");
               } finally {
                 setLoading(false);
               }
@@ -152,7 +157,7 @@ export function AtsCheckerForm() {
         </div>
       </div>
 
-      <div className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+      <div className="rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-[0_12px_32px_-24px_rgba(9,9,11,0.1)]">
         {!result ? (
           <div className="flex h-full min-h-[360px] flex-col justify-center gap-5">
             <div>
@@ -161,17 +166,17 @@ export function AtsCheckerForm() {
             </div>
             <ol className="space-y-3 text-sm text-muted-foreground">
               <li className="flex gap-3">
-                <span className="font-display text-lg text-accent">1</span>
+                <span className="font-mono text-xs font-medium text-foreground pt-0.5">01</span>
                 <span>Paste the full job description on the left, or upload a JD PDF (a sample is pre-filled).</span>
               </li>
               <li className="flex gap-3">
-                <span className="font-display text-lg text-accent">2</span>
+                <span className="font-mono text-xs font-medium text-foreground pt-0.5">02</span>
                 <span>
                   Upload your resume PDF (or paste text). Building a resume on ATSWeave first is optional.
                 </span>
               </li>
               <li className="flex gap-3">
-                <span className="font-display text-lg text-accent">3</span>
+                <span className="font-mono text-xs font-medium text-foreground pt-0.5">03</span>
                 <span>
                   Click <strong className="text-foreground">Calculate match score</strong> — results (keywords, gaps,
                   formatting) show here.
@@ -183,10 +188,10 @@ export function AtsCheckerForm() {
           <div className="space-y-6">
             <div className="flex items-end justify-between gap-4">
               <div>
-                <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
+                <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
                   Keyword &amp; structure match
                 </p>
-                <div className="mt-1 font-display text-6xl tracking-tight text-foreground">{result.score}</div>
+                <div className="mt-1 font-display text-6xl tracking-tight tabular-nums text-foreground">{result.score}</div>
                 <p className="mt-1 text-xs text-muted-foreground">
                   Seniority signal: {result.analysis.seniorityLevel}
                   {result.meta?.analysisSource
@@ -205,12 +210,15 @@ export function AtsCheckerForm() {
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-sm">
-              <Stat label="Keywords" value={`${result.breakdown.keywordCoverage}%`} />
-              <Stat label="Must-have" value={`${result.breakdown.mustHaveCoverage}%`} />
-              <Stat label="Sections" value={`${result.breakdown.sectionScore}%`} />
-              <Stat label="Formatting" value={`${result.breakdown.formattingScore}%`} />
+              <Stat label="Keywords" value={result.breakdown.keywordCoverage} />
+              <Stat label="Must-have" value={result.breakdown.mustHaveCoverage} />
+              <Stat label="Sections" value={result.breakdown.sectionScore} />
+              <Stat label="Formatting" value={result.breakdown.formattingScore} />
               {typeof result.breakdown.quantificationScore === "number" && (
-                <Stat label="Quantified bullets" value={`${result.breakdown.quantificationScore}%`} />
+                <Stat label="Quantified bullets" value={result.breakdown.quantificationScore} />
+              )}
+              {typeof result.breakdown.actionVerbScore === "number" && (
+                <Stat label="Action verbs" value={result.breakdown.actionVerbScore} />
               )}
             </div>
 
@@ -253,7 +261,27 @@ export function AtsCheckerForm() {
             </div>
 
             <div>
-              <p className="text-xs uppercase tracking-wider text-muted-foreground">Missing from resume</p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs uppercase tracking-wider text-muted-foreground">Missing from resume</p>
+                {result.breakdown.missing.length > 0 ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-2 text-xs"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(result.breakdown.missing.join(", "));
+                        toast.success(`Copied ${result.breakdown.missing.length} missing keywords`);
+                      } catch {
+                        toast.error("Could not copy to clipboard");
+                      }
+                    }}
+                  >
+                    <Copy className="h-3.5 w-3.5" /> Copy missing
+                  </Button>
+                ) : null}
+              </div>
               <div className="mt-2 flex flex-wrap gap-2">
                 {result.breakdown.missing.slice(0, 20).map((k) => (
                   <Badge key={k} variant="outline">
@@ -262,6 +290,18 @@ export function AtsCheckerForm() {
                 ))}
               </div>
             </div>
+
+            <div className="rounded-2xl border border-border bg-muted/50 p-4">
+              <p className="text-sm font-medium text-foreground">Want to close these gaps cleanly?</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Open an ATS-safe template in the live editor and tailor your real experience with ATS Coach.
+              </p>
+              <Button size="sm" className="mt-3" asChild>
+                <Link href="/templates">
+                  Tailor in ATSWeave <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </Button>
+            </div>
           </div>
         )}
       </div>
@@ -269,11 +309,22 @@ export function AtsCheckerForm() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-2xl border border-border bg-muted/50 px-3 py-3">
-      <div className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</div>
-      <div className="mt-1 text-lg font-semibold text-foreground">{value}</div>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</span>
+        <span className="font-mono text-sm font-semibold tabular-nums text-foreground">{value}%</span>
+      </div>
+      <div className="mt-2 h-1 overflow-hidden rounded-full bg-border">
+        <div
+          className={cn(
+            "h-full rounded-full transition-all duration-500",
+            value >= 75 ? "bg-success" : value >= 45 ? "bg-foreground" : "bg-amber-500",
+          )}
+          style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
+        />
+      </div>
     </div>
   );
 }

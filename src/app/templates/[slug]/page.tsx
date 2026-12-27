@@ -51,26 +51,34 @@ export default async function TemplateDetailPage({ params }: Props) {
     <div className="min-h-screen bg-background text-foreground">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <MarketingHeader googleConfigured={googleConfigured} demoConfigured={demoConfigured} />
-      <main className="mx-auto grid w-full max-w-6xl gap-8 px-6 py-10 sm:px-8 lg:grid-cols-[1.1fr_0.9fr]">
-        <div className="desk-wood rounded-3xl border border-black/20 p-4 shadow-[0_24px_50px_-24px_rgba(0,0,0,0.55)] sm:p-6">
-          <TemplateThumbnail slug={template.slug} name={template.name} eager showLabel />
+      <main className="ambient-section mx-auto grid w-full max-w-6xl gap-10 px-5 py-14 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-start lg:py-20">
+        <div className="preview-stage rounded-3xl border border-border p-5 sm:p-8">
+          <div className="mx-auto max-w-[440px] overflow-hidden rounded-sm bg-white shadow-[0_28px_60px_-20px_rgba(0,0,0,0.75)]">
+            <TemplateThumbnail slug={template.slug} name={template.name} eager showLabel />
+          </div>
         </div>
-        <div>
-          <p className="eyebrow">Real LaTeX template</p>
-          <h1 className="mt-4 font-display text-4xl md:text-5xl">{template.name}</h1>
+        <div className="lg:pt-2">
+          <p className="eyebrow">ATS-safe LaTeX template</p>
+          <h1 className="mt-5 font-display text-4xl sm:text-5xl">{template.name}</h1>
           <div className="mt-4 flex flex-wrap gap-2">
-            {template.atsSafe && <Badge variant="accent">ATS-Safe</Badge>}
+            {template.atsSafe ? <Badge variant="success">ATS-Safe</Badge> : null}
             <Badge variant="outline">{template.category}</Badge>
           </div>
-          <p className="mt-5 text-muted-foreground">{template.description}</p>
-          {template.sourceUrl && (
-            <p className="mt-3 text-sm text-muted-foreground">
-              Source:{" "}
-              <a href={template.sourceUrl} className="text-accent underline-offset-4 hover:underline" rel="noreferrer">
+          <p className="mt-5 text-sm leading-relaxed text-muted-foreground sm:text-base">
+            {template.description}
+          </p>
+          {template.sourceUrl ? (
+            <p className="mt-4 text-xs text-muted-foreground">
+              Reference source:{" "}
+              <a
+                href={template.sourceUrl}
+                className="text-foreground underline underline-offset-4 transition hover:opacity-70"
+                rel="noreferrer"
+              >
                 {template.sourceUrl}
               </a>
             </p>
-          )}
+          ) : null}
           <div className="mt-8">
             <TemplateUseActions
               templateId={template.id}
@@ -79,10 +87,10 @@ export default async function TemplateDetailPage({ params }: Props) {
               demoConfigured={demoConfigured}
             />
           </div>
-          <p className="mt-4 text-xs text-muted-foreground">
+          <p className="mt-5 text-xs text-muted-foreground">
             Already have a resume PDF?{" "}
-            <Link href="/ats-checker" className="text-accent underline-offset-4 hover:underline">
-              Score any resume text against a job description
+            <Link href="/ats-checker" className="font-medium text-foreground underline underline-offset-4 hover:opacity-70">
+              Score it against a job description
             </Link>
             .
           </p>

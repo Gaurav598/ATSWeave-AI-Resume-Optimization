@@ -1,14 +1,7 @@
 import type { AIProvider } from "@/lib/ai/provider";
 import { analyzeJobDescriptionHeuristic } from "@/lib/ats/analyze-jd";
-import type { JdAnalysis, ResumeContent, RewriteResult } from "@/lib/types";
+import type { ResumeContent, RewriteResult } from "@/lib/types";
 import { normalizeKeyword } from "@/lib/utils";
-
-function extractKeywords(jd: string): string[] {
-  const analysis = analyzeJobDescriptionHeuristic(jd);
-  return Array.from(
-    new Set([...analysis.mustHaveKeywords, ...analysis.niceToHaveKeywords, ...analysis.hardSkills]),
-  ).slice(0, 24);
-}
 
 function reorderSkills(content: ResumeContent, keywords: string[]): ResumeContent {
   const hay = keywords.map(normalizeKeyword);
@@ -60,8 +53,10 @@ export function createMockProvider(): AIProvider {
               if (/\bREST APIs?\b/i.test(next) && keywords.some((k) => /restful/i.test(k))) {
                 next = next.replace(/\bREST APIs?\b/gi, "RESTful APIs");
               }
-              if (/\bled\b/i.test(next) && /spearhead|lead/i.test(analysis.keyResponsibilities.join(" "))) {
-                next = next.replace(/\bled\b/i, "spearheaded");
+              if (/\b[Ll]ed\b/.test(next) && /spearhead|lead/i.test(analysis.keyResponsibilities.join(" "))) {
+                next = next.replace(/\b([Ll])ed\b/g, (_, first: string) =>
+                  first === "L" ? "Spearheaded" : "spearheaded",
+                );
               }
               return next;
             }),

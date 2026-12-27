@@ -24,7 +24,7 @@ export default function AtsCheckerPage() {
       <AtsCheckerForm />
       <footer className="border-t border-border py-10 text-center text-sm text-muted-foreground">
         Want to build an ATS-safe LaTeX resume next?{" "}
-        <Link href="/templates" className="font-medium text-accent underline-offset-4 hover:underline">
+        <Link href="/templates" className="font-medium text-foreground underline underline-offset-4 hover:opacity-70">
           Browse templates
         </Link>
       </footer>

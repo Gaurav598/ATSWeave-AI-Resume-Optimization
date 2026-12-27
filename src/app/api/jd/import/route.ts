@@ -1,28 +1,57 @@
 import { load } from "cheerio";
+import { z } from "zod";
+import { enforceRateLimit } from "@/lib/rate-limit";
+import { safeFetchPublicText } from "@/lib/security/url-guard";
+import { apiError, requireUser } from "@/lib/session";
+
+export const runtime = "nodejs";
+
+const ImportSchema = z.object({
+  url: z.string().trim().min(8).max(2048),
+});
 
 export async function POST(request: Request) {
-  const { url } = (await request.json()) as { url?: string };
-  if (!url) return Response.json({ error: "Missing URL" }, { status: 400 });
   try {
-    const parsed = new URL(url);
-    if (!["http:", "https:"].includes(parsed.protocol)) {
-      return Response.json({ error: "Only http(s) URLs are allowed" }, { status: 400 });
+    const user = await requireUser();
+    const limit = await enforceRateLimit(`jd-import:${user.id}`, Number(process.env.ATS_CHECK_LIMIT_PER_HOUR || 30));
+    if (!limit.allowed) {
+      return Response.json({ error: "Too many import requests. Try again later." }, { status: 429 });
     }
-    const res = await fetch(parsed.toString(), {
-      headers: { "User-Agent": "Mozilla/5.0 ATSWeave/1.0" },
-      redirect: "follow",
-    });
-    if (!res.ok) {
+
+    let rawBody: unknown;
+    try {
+      rawBody = await request.json();
+    } catch {
+      return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
+
+    const parsed = ImportSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return Response.json({ error: "Enter a valid http(s) job URL." }, { status: 400 });
+    }
+
+    let html: string;
+    try {
+      html = await safeFetchPublicText(parsed.data.url, {
+        maxBytes: 2 * 1024 * 1024,
+        timeoutMs: 8000,
+        maxRedirects: 3,
+      });
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : "";
+      if (/not allowed|embedded credentials/i.test(msg)) {
+        return Response.json({ error: msg }, { status: 400 });
+      }
       return Response.json(
         { error: "This job board blocked the import. Paste the description manually." },
         { status: 422 },
       );
     }
-    const html = await res.text();
+
     const $ = load(html);
-    $("script, style, nav, footer, noscript").remove();
+    $("script, style, nav, footer, noscript, svg, iframe").remove();
     const text = ($("article").text() || $("main").text() || $("body").text())
-      .replace(/\s+\n/g, "\n")
+      .replace(/[ \t]+\n/g, "\n")
       .replace(/\n{3,}/g, "\n\n")
       .trim();
     if (text.length < 80) {
@@ -32,10 +61,7 @@ export async function POST(request: Request) {
       );
     }
     return Response.json({ text: text.slice(0, 20_000) });
-  } catch {
-    return Response.json(
-      { error: "Import failed. Paste the job description manually." },
-      { status: 422 },
-    );
+  } catch (error) {
+    return apiError(error);
   }
 }

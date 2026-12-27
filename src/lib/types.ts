@@ -110,6 +110,7 @@ export type AtsBreakdown = {
   sectionScore: number;
   formattingScore: number;
   quantificationScore?: number;
+  actionVerbScore?: number;
   matched: string[];
   missing: string[];
   formattingIssues: string[];

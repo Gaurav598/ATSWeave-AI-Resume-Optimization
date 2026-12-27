@@ -25,39 +25,47 @@ export default async function TemplatesIndexPage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <MarketingHeader googleConfigured={googleConfigured} demoConfigured={demoConfigured} />
-      <main className="mx-auto w-full max-w-6xl px-6 py-10 sm:px-8">
+      <main className="ambient-section mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 lg:py-20">
         <p className="eyebrow">Template library</p>
-        <h1 className="mt-4 font-display text-4xl md:text-5xl">
-          Real LaTeX resume templates
+        <h1 className="mt-5 max-w-3xl font-display text-4xl sm:text-6xl">
+          Find the right frame for your story.
         </h1>
-        <p className="mt-3 max-w-2xl text-muted-foreground">
-          Every page below is this template filled with the same labeled example. Open one and you
-          edit that exact layout — not a different person, not a different design.
+        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+          Every preview below renders the same labeled example through its actual template layout.
+          Open any frame to edit that exact document.
         </p>
-        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+
+        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {templates.map((template) => (
             <Link
               key={template.id}
               href={`/templates/${template.slug}`}
-              className="group overflow-hidden rounded-3xl border border-border bg-card shadow-[0_18px_40px_-24px_rgba(28,20,16,0.45)] transition hover:-translate-y-1 hover:shadow-[0_22px_48px_-20px_rgba(196,92,38,0.35)]"
+              className="lift-card group overflow-hidden rounded-2xl border border-border bg-card"
             >
-              <TemplateThumbnail
-                slug={template.slug}
-                name={template.name}
-                className="border-b border-border desk-wood"
-              />
-              <div className="p-4">
-                <div className="font-display text-xl">{template.name}</div>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {template.atsSafe && <Badge variant="accent">ATS-Safe</Badge>}
+              <div className="preview-stage border-b border-border p-4">
+                <div className="overflow-hidden rounded-sm bg-white shadow-[0_14px_30px_-14px_rgba(0,0,0,0.65)]">
+                  <TemplateThumbnail slug={template.slug} name={template.name} />
+                </div>
+              </div>
+              <div className="p-4.5">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-base font-semibold tracking-[-0.02em] text-foreground">
+                    {template.name}
+                  </h2>
+                  {template.atsSafe ? <Badge variant="success">ATS-Safe</Badge> : null}
+                </div>
+                <div className="mt-2">
                   <Badge variant="outline">{template.category}</Badge>
                 </div>
-                <p className="mt-3 line-clamp-2 text-sm text-muted-foreground">{template.description}</p>
+                <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                  {template.description}
+                </p>
               </div>
             </Link>
           ))}
         </div>
-        <div className="mt-12 flex flex-wrap items-center justify-center gap-3">
+
+        <div className="mt-14 flex flex-wrap items-center justify-center gap-3">
           <Suspense fallback={<Button size="lg">Continue to gallery</Button>}>
             <SignInButton
               size="lg"
@@ -68,8 +76,8 @@ export default async function TemplatesIndexPage() {
               Sign in &amp; open gallery
             </SignInButton>
           </Suspense>
-          <Button size="lg" variant="outline" asChild>
-            <Link href="/ats-checker">Score an existing resume (PDF or text)</Link>
+          <Button size="lg" variant="secondary" asChild>
+            <Link href="/ats-checker">Score an existing resume</Link>
           </Button>
         </div>
       </main>

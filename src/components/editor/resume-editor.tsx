@@ -6,6 +6,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
 import { toast } from "sonner";
 
+import { Copy, Download, FileJson, Upload } from "lucide-react";
+import { AtsCoachPanel } from "@/components/editor/ats-coach-panel";
 import { ResumeEditorForm } from "@/components/editor/resume-form";
 import { ResumePdfFrame } from "@/components/resume/resume-pdf-frame";
 import { useResumePdf } from "@/components/resume/use-resume-pdf";
@@ -21,7 +23,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { exampleResume, isExampleContent } from "@/lib/example-content";
+import { injectLatex } from "@/lib/latex/inject";
 import { isEmptyResume } from "@/lib/resume-doc/document";
+import { resumePlainText } from "@/lib/resume-doc/plain-text";
 import { blankResume } from "@/lib/sample-resume";
 import type { ResumeContent } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -32,6 +36,7 @@ type ResumePayload = {
   id: string;
   title: string;
   latexSource: string;
+  jobDescription?: string | null;
   contentJson: ResumeContent;
   templateId?: string;
   template?: {
@@ -39,6 +44,7 @@ type ResumePayload = {
     slug: string;
     name: string;
     category: string;
+    latexSource?: string;
   } | null;
   versions?: ResumeVersion[];
 };
@@ -51,8 +57,9 @@ export function ResumeEditor({ resumeId }: { resumeId: string }) {
   const router = useRouter();
   const queryClient = useQueryClient();
 
-  const [view, setView] = useState<"form" | "tex">("form");
+  const [view, setView] = useState<"form" | "ats" | "tex">("form");
   const [draft, setDraft] = useState<ResumeContent | null>(null);
+  const [jobDescription, setJobDescription] = useState("");
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [narrow, setNarrow] = useState(false);
   // Bumped whenever the whole document is swapped out, to remount the form so
@@ -60,7 +67,18 @@ export function ResumeEditor({ resumeId }: { resumeId: string }) {
   const [formKey, setFormKey] = useState(0);
 
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const jdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingContent = useRef<ResumeContent | null>(null);
+  const seededResumeId = useRef<string | null>(null);
+  const importInputRef = useRef<HTMLInputElement>(null);
+
+  const cancelPendingAutosave = useCallback(() => {
+    if (timer.current) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+    pendingContent.current = null;
+  }, []);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 900px)");
@@ -102,14 +120,17 @@ export function ResumeEditor({ resumeId }: { resumeId: string }) {
   // profile import) set the draft directly; re-running here would overwrite
   // them with the copy that was fetched on load.
   useEffect(() => {
-    if (!resume?.id) return;
+    if (!resume?.id || seededResumeId.current === resume.id) return;
+    seededResumeId.current = resume.id;
     setDraft(resume.contentJson);
+    setJobDescription(resume.jobDescription ?? "");
     setSaveState("idle");
-  }, [resume?.id]);
+  }, [resume?.id, resume?.contentJson, resume?.jobDescription]);
 
   const save = useMutation({
     mutationFn: async (payload: {
       contentJson?: ResumeContent;
+      jobDescription?: string;
       title?: string;
       note?: string;
       templateId?: string;
@@ -171,8 +192,19 @@ export function ResumeEditor({ resumeId }: { resumeId: string }) {
     return () => {
       window.removeEventListener("pagehide", flush);
       if (timer.current) clearTimeout(timer.current);
+      if (jdTimer.current) clearTimeout(jdTimer.current);
     };
   }, [resumeId]);
+
+  const scheduleJdSave = useCallback(
+    (nextJd: string) => {
+      if (jdTimer.current) clearTimeout(jdTimer.current);
+      jdTimer.current = setTimeout(() => {
+        save.mutate({ jobDescription: nextJd });
+      }, AUTOSAVE_DELAY_MS);
+    },
+    [save],
+  );
 
   const templateSlug = resume?.template?.slug;
   const templateName = resume?.template?.name;
@@ -208,10 +240,13 @@ export function ResumeEditor({ resumeId }: { resumeId: string }) {
 
   const switchTemplate = (templateId: string) => {
     if (!templateId || templateId === resume?.templateId) return;
-    save.mutate({ templateId });
+    const latest = pendingContent.current;
+    cancelPendingAutosave();
+    save.mutate(latest ? { templateId, contentJson: latest } : { templateId });
   };
 
   const restore = async (versionId: string) => {
+    cancelPendingAutosave();
     try {
       const res = await fetch(`/api/resumes/${resumeId}/versions`, {
         method: "POST",
@@ -246,36 +281,129 @@ export function ResumeEditor({ resumeId }: { resumeId: string }) {
   const empty = isEmptyResume(draft);
 
   const previewPane = (
-    <div className="h-full min-h-[280px] overflow-auto bg-desk">
-      <div className="mx-auto w-full max-w-[620px] px-3 py-4 sm:px-4">
-        <ResumePdfFrame
-          blob={pdf.blob}
-          rendering={pdf.rendering}
-          error={pdf.error}
-          empty={empty}
-          emptyHint="Fill the form on the right — this is the exact PDF you'll download."
-          pages={3}
-        />
-        <p className="mt-2 text-center text-[11px] text-muted-foreground">
-          This is the actual PDF — what you see here is what downloads.
+    <div className="h-full min-h-[280px] overflow-auto bg-desk surface-dots">
+      <div className="mx-auto w-full max-w-[620px] px-4 py-6 sm:px-6">
+        <div className="overflow-hidden rounded-sm bg-white shadow-[0_24px_48px_-24px_rgba(9,9,11,0.28)] ring-1 ring-black/5">
+          <ResumePdfFrame
+            blob={pdf.blob}
+            rendering={pdf.rendering}
+            error={pdf.error}
+            empty={empty}
+            emptyHint="Fill the form on the right — this is the exact PDF you'll download."
+            pages={3}
+          />
+        </div>
+        <p className="mt-3 text-center font-mono text-[10px] text-muted-foreground">
+          Live PDF · what you see here is what downloads
         </p>
       </div>
     </div>
   );
 
+  const exportJson = () => {
+    if (!draft) return;
+    const blob = new Blob([JSON.stringify(draft, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${(resume?.title || "resume").replace(/[^\w\- ]+/g, "").trim() || "resume"}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    toast.success("Exported JSON backup");
+  };
+
+  const importJson = async (file: File) => {
+    try {
+      const parsed = JSON.parse(await file.text()) as Partial<ResumeContent>;
+      if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.experience) || !Array.isArray(parsed.education)) {
+        toast.error("Invalid resume JSON backup", {
+          description: "File must contain experience and education arrays.",
+        });
+        return;
+      }
+      replaceContent({
+        fullName: String(parsed.fullName ?? ""),
+        email: String(parsed.email ?? ""),
+        phone: parsed.phone ? String(parsed.phone) : "",
+        location: parsed.location ? String(parsed.location) : "",
+        linkedinUrl: parsed.linkedinUrl ? String(parsed.linkedinUrl) : "",
+        githubUrl: parsed.githubUrl ? String(parsed.githubUrl) : "",
+        portfolioUrl: parsed.portfolioUrl ? String(parsed.portfolioUrl) : "",
+        summary: parsed.summary ? String(parsed.summary) : "",
+        skills: Array.isArray(parsed.skills) ? parsed.skills.map(String) : [],
+        skillCategories: parsed.skillCategories,
+        experience: parsed.experience,
+        education: parsed.education,
+        projects: Array.isArray(parsed.projects) ? parsed.projects : [],
+        certifications: Array.isArray(parsed.certifications) ? parsed.certifications : [],
+        codingProfiles: parsed.codingProfiles,
+        targetRole: parsed.targetRole ? String(parsed.targetRole) : "",
+      });
+      toast.success("Imported resume backup");
+    } catch {
+      toast.error("Could not parse that JSON file");
+    }
+  };
+
+  const copyPlainText = async () => {
+    if (!draft) return;
+    try {
+      await navigator.clipboard.writeText(resumePlainText(draft, templateSlug));
+      toast.success("Copied ATS-friendly plain text");
+    } catch {
+      toast.error("Could not copy to clipboard");
+    }
+  };
+
+  const liveLatexSource =
+    resume.template?.latexSource && draft
+      ? injectLatex(resume.template.latexSource, draft)
+      : resume.latexSource;
+
   const editorPane = (
     <div className="h-full min-h-[320px] overflow-auto border-border bg-card md:border-l">
-      {view === "tex" ? (
+      {view === "ats" ? (
+        <AtsCoachPanel
+          content={draft}
+          templateSlug={templateSlug}
+          latexSource={liveLatexSource}
+          jobDescription={jobDescription}
+          onJobDescriptionChange={(next) => {
+            setJobDescription(next);
+            scheduleJdSave(next);
+          }}
+        />
+      ) : view === "tex" ? (
         <div className="space-y-3 p-5">
           <div className="rounded-xl border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-            LaTeX export of this resume, generated from your content. Useful if you want to keep
-            editing in Overleaf — it is not what the PDF above is rendered from.
+            Live LaTeX export generated from your current edits. Paste into Overleaf to compile with
+            pdfLaTeX / XeLaTeX — the PDF preview on the left renders in-process.
           </div>
-          <Button variant="secondary" size="sm" asChild>
-            <a href={`/api/resumes/${resume.id}/tex`}>Download .tex</a>
-          </Button>
-          <pre className="max-h-[70dvh] overflow-auto rounded-xl border border-border bg-muted/30 p-3 text-[11px] leading-relaxed">
-            {resume.latexSource}
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" size="sm" asChild>
+              <a href={`/api/resumes/${resume.id}/tex`}>
+                <Download className="h-3.5 w-3.5" /> Download .tex
+              </a>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(liveLatexSource);
+                  toast.success("Copied LaTeX source");
+                } catch {
+                  toast.error("Could not copy to clipboard");
+                }
+              }}
+            >
+              <Copy className="h-3.5 w-3.5" /> Copy LaTeX
+            </Button>
+          </div>
+          <pre className="max-h-[70dvh] overflow-auto rounded-xl border border-border bg-muted/30 p-3 font-mono text-[11px] leading-relaxed">
+            {liveLatexSource}
           </pre>
         </div>
       ) : (
@@ -301,11 +429,11 @@ export function ResumeEditor({ resumeId }: { resumeId: string }) {
 
   return (
     <div className="flex h-[calc(100dvh-64px)] flex-col bg-background">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2 sm:gap-3 sm:px-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card/90 px-3 py-2 backdrop-blur-xl sm:gap-3 sm:px-4">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <Input
             key={resume.id}
-            className="h-9 max-w-[160px] border-transparent bg-transparent px-2 font-medium shadow-none focus-visible:border-border focus-visible:bg-card sm:max-w-[220px]"
+            className="h-9 max-w-[160px] rounded-lg border-transparent bg-transparent px-2 text-sm font-medium shadow-none hover:border-border focus-visible:border-border focus-visible:bg-background sm:max-w-[240px]"
             defaultValue={resume.title}
             onBlur={(e) => {
               const title = e.target.value.trim();
@@ -317,7 +445,7 @@ export function ResumeEditor({ resumeId }: { resumeId: string }) {
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="hidden truncate rounded-full border border-border bg-muted/50 px-2.5 py-0.5 text-xs text-muted-foreground transition hover:border-accent/40 hover:text-foreground sm:inline"
+                  className="hidden truncate rounded-full border border-border bg-muted/60 px-2.5 py-1 font-mono text-[11px] text-muted-foreground transition hover:border-border-strong hover:text-foreground sm:inline"
                 >
                   {templateName}
                 </button>
@@ -342,12 +470,24 @@ export function ResumeEditor({ resumeId }: { resumeId: string }) {
         </div>
 
         <div className="flex max-w-full flex-wrap items-center justify-end gap-1.5 sm:gap-2">
-          <Tabs value={view} onValueChange={(v) => setView(v as "form" | "tex")}>
+          <Tabs value={view} onValueChange={(v) => setView(v as "form" | "ats" | "tex")}>
             <TabsList>
               <TabsTrigger value="form">Edit</TabsTrigger>
+              <TabsTrigger value="ats">ATS Coach</TabsTrigger>
               <TabsTrigger value="tex">LaTeX</TabsTrigger>
             </TabsList>
           </Tabs>
+          <input
+            ref={importInputRef}
+            type="file"
+            accept="application/json,.json"
+            className="sr-only"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) void importJson(file);
+              event.target.value = "";
+            }}
+          />
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -399,6 +539,16 @@ export function ResumeEditor({ resumeId }: { resumeId: string }) {
               >
                 Start from a blank form
               </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={copyPlainText}>
+                <Copy className="h-3.5 w-3.5" /> Copy plain text
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={exportJson}>
+                <FileJson className="h-3.5 w-3.5" /> Export JSON backup
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => importInputRef.current?.click()}>
+                <Upload className="h-3.5 w-3.5" /> Import JSON backup
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 
@@ -441,8 +591,8 @@ export function ResumeEditor({ resumeId }: { resumeId: string }) {
         </Panel>
         <Separator
           className={cn(
-            "bg-border transition-colors hover:bg-accent",
-            narrow ? "h-1.5 w-full" : "w-1.5",
+            "bg-border transition-colors hover:bg-foreground/40",
+            narrow ? "h-1 w-full" : "w-1",
           )}
         />
         <Panel defaultSize={narrow ? 58 : 54} minSize={narrow ? 32 : 30}>

@@ -23,23 +23,26 @@ async function main() {
     throw new Error("No template JSON files in prisma/data/templates — run scripts/export-templates.ts first");
   }
 
-  await prisma.resumeTemplate.deleteMany();
-
   for (const file of files) {
     const raw = JSON.parse(readFileSync(path.join(dir, file), "utf8")) as TemplateJson;
-    await prisma.resumeTemplate.create({
-      data: {
+    const data = {
+      name: raw.name,
+      thumbnailUrl: raw.thumbnailUrl,
+      latexSource: raw.latexSource,
+      category: raw.category,
+      description: raw.description,
+      sourceUrl: raw.sourceUrl ?? null,
+      sourceRepo: raw.sourceUrl ?? null,
+      atsSafe: true,
+      sortOrder: raw.sortOrder ?? 0,
+      published: raw.published ?? true,
+    };
+    await prisma.resumeTemplate.upsert({
+      where: { slug: raw.slug },
+      update: data,
+      create: {
         slug: raw.slug,
-        name: raw.name,
-        thumbnailUrl: raw.thumbnailUrl,
-        latexSource: raw.latexSource,
-        category: raw.category,
-        description: raw.description,
-        sourceUrl: raw.sourceUrl ?? null,
-        sourceRepo: raw.sourceUrl ?? null,
-        atsSafe: true,
-        sortOrder: raw.sortOrder ?? 0,
-        published: raw.published ?? true,
+        ...data,
       },
     });
   }

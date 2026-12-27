@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { requireUser, unauthorized } from "@/lib/session";
+import { apiError, requireUser } from "@/lib/session";
 
 export async function GET(
   _request: Request,
@@ -11,7 +11,7 @@ export async function GET(
     const resume = await prisma.resume.findFirst({ where: { id, userId: user.id } });
     if (!resume) return Response.json({ error: "Not found" }, { status: 404 });
     return Response.json({ text: resume.plainText || "" });
-  } catch {
-    return unauthorized();
+  } catch (error) {
+    return apiError(error);
   }
 }

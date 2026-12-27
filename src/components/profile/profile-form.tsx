@@ -66,31 +66,43 @@ export function ProfileForm({ redirectTo }: { redirectTo?: string }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-6 py-10 sm:px-8">
-      <p className="eyebrow">Career profile</p>
-      <h1 className="mt-4 font-display text-4xl">Your experience library</h1>
-      <p className="mt-2 text-muted-foreground">
-        Fill this once. AI job matching only ever rewords what you enter. For a manual template,
-        import this profile from the editor in one click — templates never silently swap in a
-        different person.
-      </p>
+    <div className="mx-auto w-full max-w-5xl px-5 py-12 sm:px-8 lg:py-16">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="eyebrow">Career profile</p>
+          <h1 className="mt-4 font-display text-4xl sm:text-5xl">Your experience, in one place.</h1>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+            Fill this once. AI job matching only ever rewords what you enter. For a manual template,
+            import this profile from the editor in one click.
+          </p>
+        </div>
+        <span className="font-mono text-xs text-muted-foreground tabular-nums">
+          Step {step + 1} / {STEPS.length}
+        </span>
+      </div>
 
-      <div className="mt-8 flex gap-2 overflow-x-auto pb-2">
+      <div className="mt-8 flex items-center gap-1.5 overflow-x-auto pb-2">
         {STEPS.map((label, i) => (
           <button
             key={label}
+            type="button"
             onClick={() => setStep(i)}
             className={cn(
-              "rounded-full px-3 py-1.5 text-xs",
-              i === step ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground",
+              "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all",
+              i === step
+                ? "border-foreground bg-foreground text-background"
+                : i < step
+                  ? "border-border bg-card text-foreground hover:border-border-strong"
+                  : "border-transparent bg-muted text-muted-foreground hover:text-foreground",
             )}
           >
-            {i + 1}. {label}
+            <span className="font-mono text-[10px] opacity-70">{i + 1}</span>
+            <span>{label}</span>
           </button>
         ))}
       </div>
 
-      <div className="mt-8 rounded-3xl border border-border bg-card p-6">
+      <div className="mt-6 rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-[0_12px_32px_-24px_rgba(9,9,11,0.12)]">
         {step === 0 && (
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Name (from account)">

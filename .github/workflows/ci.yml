@@ -46,5 +46,7 @@ jobs:
       - run: node --import tsx prisma/seed.ts
       - run: npx next typegen
       - run: npx tsc --noEmit
+      - run: npm run lint
       - run: node --import tsx scripts/verify-pipeline.ts
+      - run: npm test
       - run: npm run build -- --webpack

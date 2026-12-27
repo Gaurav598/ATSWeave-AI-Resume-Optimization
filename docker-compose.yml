@@ -1,41 +1,79 @@
 services:
   postgres:
-    image: postgres:16
+    image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: atsweave_dev
       POSTGRES_PASSWORD: atsweave_dev
       POSTGRES_DB: atsweave_dev
     ports:
-      - "5432:5432"
+      - "127.0.0.1:55432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U atsweave_dev -d atsweave_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   redis:
-    image: redis:7
+    image: redis:7-alpine
+    restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "127.0.0.1:56379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  db-init:
+    build:
+      context: .
+      target: builder
+    command: ["sh", "-c", "npx prisma db push --skip-generate && npx tsx prisma/seed.ts"]
+    environment:
+      - DATABASE_URL=postgresql://atsweave_dev:atsweave_dev@postgres:5432/atsweave_dev
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
 
   latex:
+    profiles: ["latex"]
     build: ./latex-service
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
 
   app:
     build:
       context: .
       dockerfile: Dockerfile
+    restart: unless-stopped
     ports:
       - "3000:3000"
+    env_file:
+      - path: .env
+        required: false
     environment:
+      - HOSTNAME=0.0.0.0
       - DATABASE_URL=postgresql://atsweave_dev:atsweave_dev@postgres:5432/atsweave_dev
       - REDIS_URL=redis://redis:6379
       - NEXT_PUBLIC_SITE_URL=http://localhost:3000
-    env_file:
-      - .env
+      - AUTH_URL=http://localhost:3000
     depends_on:
-      - postgres
-      - redis
-      - latex
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
 
 volumes:
   pgdata:

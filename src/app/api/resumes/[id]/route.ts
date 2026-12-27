@@ -74,7 +74,12 @@ export async function PUT(
   try {
     const user = await requireUser();
     const { id } = await params;
-    const body = await request.json();
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
     const existing = await prisma.resume.findFirst({ where: { id, userId: user.id } });
     if (!existing) return Response.json({ error: "Not found" }, { status: 404 });
 
@@ -104,16 +109,19 @@ export async function PUT(
     const latexSource =
       (body.contentJson || body.templateId) && template?.latexSource
         ? injectLatex(template.latexSource, content)
-        : (body.latexSource ?? existing.latexSource);
+        : typeof body.latexSource === "string"
+          ? body.latexSource
+          : existing.latexSource;
 
     const resume = await prisma.resume.update({
       where: { id },
       data: {
-        title: body.title ?? existing.title,
+        title: typeof body.title === "string" ? body.title : existing.title,
         templateId,
         latexSource,
         contentJson: content as object,
-        jobDescription: body.jobDescription ?? existing.jobDescription,
+        jobDescription:
+          typeof body.jobDescription === "string" ? body.jobDescription : existing.jobDescription,
         plainText: body.contentJson || body.templateId ? resumePlainText(content, template?.slug) : existing.plainText,
       },
     });
@@ -125,7 +133,9 @@ export async function PUT(
         content,
         body.templateId && body.templateId !== existing.templateId
           ? `switched to ${template?.name ?? "template"}`
-          : body.note,
+          : typeof body.note === "string"
+            ? body.note
+            : undefined,
       );
     }
 
@@ -144,6 +154,7 @@ export async function PUT(
             slug: template.slug,
             name: template.name,
             category: template.category,
+            latexSource: template.latexSource,
           }
         : null,
       versions,
