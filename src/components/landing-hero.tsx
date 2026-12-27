@@ -4,8 +4,23 @@ import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, Check, Download, FileCheck2, FileText, Gauge, Menu, PenLine, ScanSearch, Sparkles, WandSparkles, X } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  Download,
+  FileCheck2,
+  FileText,
+  Gauge,
+  Menu,
+  PenLine,
+  ScanSearch,
+  ShieldCheck,
+  Sparkles,
+  WandSparkles,
+  X,
+} from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { TemplateThumbnail } from "@/components/gallery/template-thumbnail";
 import { LandingResumeSlider } from "@/components/gallery/landing-resume-slider";
@@ -13,31 +28,98 @@ import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { canSignIn, continueUrlFromSearch, startSignIn } from "@/lib/auth-client";
 
-const journey = [
-  { title: "Choose a template", detail: "Start from a real, ATS-safe LaTeX layout.", icon: FileText, href: "/templates" },
-  { title: "Make it yours", detail: "Edit your experience alongside the live PDF.", icon: PenLine, href: "/gallery" },
-  { title: "Match the role", detail: "Use your profile and a job description to tailor the wording.", icon: WandSparkles, href: "/gallery" },
-  { title: "Watch it build", detail: "Follow the actual analyze, match, rewrite, validate, compile, and score events.", icon: Sparkles, href: "/gallery" },
-  { title: "Find the gaps", detail: "Check matched keywords, missing requirements, and formatting.", icon: ScanSearch, href: "/ats-checker" },
-  { title: "Export the PDF", detail: "Download the exact document shown in the editor.", icon: Download, href: "/gallery" },
+const EASE = [0.22, 1, 0.36, 1] as const;
+
+const WORKFLOW = [
+  {
+    n: "01",
+    title: "Select a proven layout",
+    detail: "Start from Jake’s, sb2nov, Harvard, RenderCV, or five other ATS-safe structures.",
+    icon: FileText,
+    href: "/templates",
+  },
+  {
+    n: "02",
+    title: "Edit beside the real PDF",
+    detail: "Every field updates the exact document you download — no compile step or mockup drift.",
+    icon: PenLine,
+    href: "/gallery",
+  },
+  {
+    n: "03",
+    title: "Tailor to any role",
+    detail: "Paste a job description to prioritize matching skills and refine your real bullets.",
+    icon: WandSparkles,
+    href: "/gallery",
+  },
+  {
+    n: "04",
+    title: "Audit every claim",
+    detail: "Built-in validation blocks invented employers, schools, skills, and fabricated metrics.",
+    icon: ShieldCheck,
+    href: "/gallery",
+  },
+  {
+    n: "05",
+    title: "Score before sending",
+    detail: "Live ATS Coach tracks keywords, must-haves, action verbs, and formatting risks.",
+    icon: ScanSearch,
+    href: "/ats-checker",
+  },
+  {
+    n: "06",
+    title: "Export PDF or LaTeX",
+    detail: "Download the clean text-based PDF, plain text for forms, or .tex for Overleaf.",
+    icon: Download,
+    href: "/gallery",
+  },
 ];
 
-function Reveal({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+const PRINCIPLES = [
+  {
+    title: "What you see is the file",
+    detail: "The editor preview and exported download render from the same document component.",
+  },
+  {
+    title: "Zero invented experience",
+    detail: "Employers, titles, dates, degrees, and unverified metrics stay strictly grounded in your profile.",
+  },
+  {
+    title: "Transparent scoring math",
+    detail: "Six visible dimensions explain every point — never a mysterious black-box percentage.",
+  },
+];
+
+function Reveal({
+  children,
+  className = "",
+  delay = 0,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  delay?: number;
+}) {
   const reduce = useReducedMotion();
   return (
     <motion.div
       className={className}
-      initial={reduce ? false : { opacity: 0, y: 24 }}
+      initial={reduce ? false : { opacity: 0, y: 18 }}
       whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-50px" }}
-      transition={{ duration: .65, ease: [0.2, .8, .2, 1] }}
+      viewport={{ once: true, margin: "-60px" }}
+      transition={{ duration: 0.55, delay, ease: EASE }}
     >
       {children}
     </motion.div>
   );
 }
 
-export function LandingHero({ googleConfigured, demoConfigured }: { googleConfigured: boolean; demoConfigured: boolean }) {
+export function LandingHero({
+  googleConfigured,
+  demoConfigured,
+}: {
+  googleConfigured: boolean;
+  demoConfigured: boolean;
+}) {
   const search = useSearchParams();
   const router = useRouter();
   const { data: session, status } = useSession();
@@ -47,6 +129,15 @@ export function LandingHero({ googleConfigured, demoConfigured }: { googleConfig
   const [mounted, setMounted] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const signingIn = useRef(false);
+  const showcaseRef = useRef<HTMLDivElement>(null);
+  const reduceMotion = useReducedMotion();
+
+  const { scrollYProgress } = useScroll({
+    target: showcaseRef,
+    offset: ["start end", "end start"],
+  });
+  const frameY = useTransform(scrollYProgress, [0, 1], reduceMotion ? [0, 0] : [26, -18]);
+  const frameScale = useTransform(scrollYProgress, [0, 0.45, 1], reduceMotion ? [1, 1, 1] : [0.985, 1, 0.995]);
 
   useEffect(() => setMounted(true), []);
   useEffect(() => {
@@ -57,7 +148,7 @@ export function LandingHero({ googleConfigured, demoConfigured }: { googleConfig
     if (!needsContinue || !authReady || signingIn.current) return;
     signingIn.current = true;
     void startSignIn({ googleConfigured, demoConfigured, callbackUrl: from });
-  }, [mounted, status, needsContinue, authReady, from, googleConfigured, demoConfigured]);
+  }, [mounted, status, needsContinue, authReady, googleConfigured, demoConfigured, from]);
 
   const start = () => startSignIn({ googleConfigured, demoConfigured, callbackUrl: from });
   const authed = mounted && status === "authenticated" && Boolean(session?.user);
@@ -65,132 +156,416 @@ export function LandingHero({ googleConfigured, demoConfigured }: { googleConfig
   const mainHref = authed ? "/gallery" : "/templates";
 
   return (
-    <div className="min-h-screen text-foreground">
-      <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-2xl">
-        <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-3 px-5 sm:px-8">
+    <div className="min-h-screen bg-background text-foreground">
+      <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
           <BrandMark />
-          <nav aria-label="Main navigation" className="hidden items-center gap-1 rounded-full border border-border/80 bg-card/75 p-1 shadow-sm md:flex">
-            <Link href="#how" className="rounded-full px-4 py-2 text-xs font-semibold text-muted-foreground transition hover:bg-muted hover:text-foreground">How it works</Link>
-            <Link href="/templates" className="rounded-full px-4 py-2 text-xs font-semibold text-muted-foreground transition hover:bg-muted hover:text-foreground">Templates</Link>
-            <Link href="/ats-checker" className="rounded-full px-4 py-2 text-xs font-semibold text-muted-foreground transition hover:bg-muted hover:text-foreground">ATS checker</Link>
+          <nav aria-label="Main navigation" className="hidden items-center gap-1 md:flex">
+            {[
+              ["Workflow", "#workflow"],
+              ["Templates", "/templates"],
+              ["ATS Checker", "/ats-checker"],
+            ].map(([label, href]) => (
+              <Link
+                key={href}
+                href={href}
+                className="rounded-full px-3.5 py-1.5 text-[13px] text-muted-foreground transition hover:bg-muted hover:text-foreground"
+              >
+                {label}
+              </Link>
+            ))}
           </nav>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <ThemeToggle />
-            {authPending ? <Button size="sm" disabled className="invisible">Get started</Button> :
-              authed ? <Button size="sm" asChild><Link href="/gallery">Open workspace <ArrowRight /></Link></Button> :
-              authReady ? <Button size="sm" onClick={start}>Get started <ArrowRight /></Button> :
-              <Button size="sm" asChild><Link href="/templates">Get started <ArrowRight /></Link></Button>}
-            <button type="button" className="grid h-10 w-10 place-items-center rounded-full text-foreground md:hidden" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
-              {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {authPending ? (
+              <Button size="sm" disabled className="invisible">
+                Get started
+              </Button>
+            ) : authed ? (
+              <Button size="sm" asChild>
+                <Link href="/gallery">
+                  Open workspace <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </Button>
+            ) : authReady ? (
+              <Button size="sm" onClick={start}>
+                Get started <ArrowRight className="h-3.5 w-3.5" />
+              </Button>
+            ) : (
+              <Button size="sm" asChild>
+                <Link href="/templates">
+                  Explore <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </Button>
+            )}
+            <button
+              type="button"
+              className="grid h-9 w-9 place-items-center rounded-full text-foreground transition hover:bg-muted md:hidden"
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((v) => !v)}
+            >
+              {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
           </div>
         </div>
-        {menuOpen && <nav aria-label="Mobile navigation" className="grid gap-1 border-t border-border bg-card px-5 py-3 md:hidden">
-          {[["How it works", "#how"], ["Templates", "/templates"], ["ATS checker", "/ats-checker"]].map(([label, href]) =>
-            <Link key={href} href={href} onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-2 text-sm font-medium hover:bg-muted">{label}</Link>)}
-        </nav>}
+
+        <AnimatePresence>
+          {menuOpen ? (
+            <motion.nav
+              aria-label="Mobile navigation"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.2, ease: EASE }}
+              className="overflow-hidden border-t border-border bg-card md:hidden"
+            >
+              <div className="grid gap-1 px-5 py-3">
+                {[
+                  ["Workflow", "#workflow"],
+                  ["Templates", "/templates"],
+                  ["ATS Checker", "/ats-checker"],
+                ].map(([label, href]) => (
+                  <Link
+                    key={href}
+                    href={href}
+                    onClick={() => setMenuOpen(false)}
+                    className="rounded-xl px-3 py-2 text-sm text-foreground transition hover:bg-muted"
+                  >
+                    {label}
+                  </Link>
+                ))}
+              </div>
+            </motion.nav>
+          ) : null}
+        </AnimatePresence>
       </header>
 
       <main>
-        {needsContinue && !authPending && !authed && <div className="mx-auto max-w-7xl px-5 pt-4 sm:px-8">
-          <div className="glass-panel flex flex-wrap items-center gap-3 rounded-2xl px-4 py-3 text-sm">
-            <span>Signing you in so you can edit that resume.</span>
-            {authReady ? <Button size="sm" onClick={start}>Continue <ArrowRight /></Button> :
-              <span className="text-muted-foreground">Authentication is not configured on this server.</span>}
+        {needsContinue && !authPending && !authed ? (
+          <div className="mx-auto max-w-6xl px-5 pt-5 sm:px-8">
+            <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-sm">
+              <span>Signing you in so you can edit that resume.</span>
+              {authReady ? (
+                <Button size="sm" onClick={start}>
+                  Continue <ArrowRight className="h-3.5 w-3.5" />
+                </Button>
+              ) : (
+                <span className="text-muted-foreground">Authentication is not configured on this server.</span>
+              )}
+            </div>
           </div>
-        </div>}
+        ) : null}
 
-        <section className="ambient-section relative px-5 pb-20 pt-16 sm:px-8 lg:pb-28 lg:pt-24">
-          <div className="mx-auto grid max-w-7xl items-center gap-14 lg:grid-cols-[.9fr_1.1fr] lg:gap-10">
-            <div className="relative z-10">
-              <div className="reveal"><span className="eyebrow"><span className="h-1.5 w-1.5 rounded-full bg-accent" /> AI-powered resume workspace</span></div>
-              <h1 className="reveal reveal-delay-1 mt-6 max-w-[12ch] font-display text-[clamp(3.3rem,6vw,6.2rem)] leading-[.98]">
-                Your story, <span className="bg-gradient-to-r from-indigo-600 via-violet-600 to-sky-500 bg-clip-text text-transparent dark:from-indigo-300 dark:via-violet-300 dark:to-sky-300">sharper for every role.</span>
-              </h1>
-              <p className="reveal reveal-delay-2 mt-7 max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg">
-                Choose a polished template, edit with a live PDF, tailor to a job using your real experience, and see exactly where your resume stands.
+        {/* Editorial Hero */}
+        <section className="relative overflow-hidden px-5 pb-20 pt-20 sm:px-8 sm:pt-28 lg:pb-28">
+          <div className="surface-grid pointer-events-none absolute inset-x-0 top-0 h-[560px]" aria-hidden />
+          <div className="surface-mesh pointer-events-none absolute inset-x-0 top-0 h-[420px]" aria-hidden />
+
+          <div className="relative mx-auto max-w-4xl text-center">
+            <motion.div
+              initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, ease: EASE }}
+            >
+              <span className="eyebrow">
+                <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden />
+                ATS-safe resume studio
+              </span>
+            </motion.div>
+
+            <motion.h1
+              initial={reduceMotion ? false : { opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.65, delay: 0.06, ease: EASE }}
+              className="mx-auto mt-7 max-w-4xl font-display text-[clamp(2.8rem,6.5vw,5.4rem)] leading-[1.02] tracking-[-0.048em] text-foreground"
+            >
+              Precision resumes.
+              <br />
+              <span className="text-muted-foreground">Zero noise. Zero guesswork.</span>
+            </motion.h1>
+
+            <motion.p
+              initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.14, ease: EASE }}
+              className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-[17px]"
+            >
+              Build on proven LaTeX layouts, tailor your real experience to every job description, and
+              export the exact PDF you inspect in the editor.
+            </motion.p>
+
+            <motion.div
+              initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, delay: 0.22, ease: EASE }}
+              className="mt-9 flex flex-wrap items-center justify-center gap-3"
+            >
+              {authPending ? (
+                <Button size="lg" disabled className="invisible">
+                  Build your resume <ArrowRight className="h-4 w-4" />
+                </Button>
+              ) : authed ? (
+                <Button size="lg" asChild>
+                  <Link href="/gallery">
+                    Open template gallery <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </Button>
+              ) : authReady ? (
+                <Button size="lg" onClick={start}>
+                  Build your resume <ArrowRight className="h-4 w-4" />
+                </Button>
+              ) : (
+                <Button size="lg" asChild>
+                  <Link href="/templates">
+                    Explore templates <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </Button>
+              )}
+              <Button size="lg" variant="secondary" asChild>
+                <Link href="/ats-checker">
+                  <Gauge className="h-4 w-4" /> Free ATS checker
+                </Link>
+              </Button>
+            </motion.div>
+
+            <motion.div
+              initial={reduceMotion ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.5, delay: 0.34 }}
+              className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <Check className="h-3.5 w-3.5 text-success" /> 9 ATS-safe templates
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Check className="h-3.5 w-3.5 text-success" /> No fabricated claims
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Check className="h-3.5 w-3.5 text-success" /> PDF &amp; Overleaf .tex
+              </span>
+            </motion.div>
+          </div>
+
+          {/* Scroll-linked Live Product Frame */}
+          <div ref={showcaseRef} className="relative mx-auto mt-16 max-w-5xl sm:mt-20">
+            <motion.div
+              style={{ y: frameY, scale: frameScale }}
+              className="glass-panel overflow-hidden rounded-[22px] sm:rounded-[26px]"
+            >
+              <div className="flex items-center justify-between border-b border-border bg-card px-4 py-3 sm:px-5">
+                <div className="flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 rounded-full bg-border-strong" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-border-strong" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-border-strong" />
+                  <span className="ml-3 font-mono text-[11px] text-muted-foreground">
+                    atsweave / editor / jakes-resume
+                  </span>
+                </div>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-success/20 bg-success-soft px-2.5 py-0.5 font-mono text-[10px] font-medium text-success">
+                  <span className="h-1.5 w-1.5 rounded-full bg-success" /> Live PDF
+                </span>
+              </div>
+
+              <div className="grid gap-3 bg-muted/60 p-3 sm:grid-cols-[0.72fr_1fr] sm:gap-4 sm:p-5">
+                <div className="flex flex-col rounded-2xl border border-border bg-card p-4 sm:p-5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                      Sections
+                    </span>
+                    <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-[10px] text-foreground">
+                      ATS Coach
+                    </span>
+                  </div>
+                  <div className="mt-4 space-y-2">
+                    {[
+                      ["01", "Contact & links"],
+                      ["02", "Experience"],
+                      ["03", "Skills & tools"],
+                      ["04", "Selected projects"],
+                      ["05", "Education"],
+                    ].map(([idx, label]) => (
+                      <div
+                        key={idx}
+                        className="flex items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5 text-xs"
+                      >
+                        <span className="font-mono text-[10px] text-muted-foreground">{idx}</span>
+                        <span className="font-medium text-foreground">{label}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-auto pt-4">
+                    <div className="rounded-xl border border-border bg-muted/50 p-3">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="text-muted-foreground">Alignment estimate</span>
+                        <span className="font-mono font-semibold text-foreground">92 / 100</span>
+                      </div>
+                      <div className="mt-2 h-1 overflow-hidden rounded-full bg-border">
+                        <div className="h-full w-[92%] rounded-full bg-foreground" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-border bg-desk p-3 sm:p-5">
+                  <div className="mb-2.5 flex items-center justify-between font-mono text-[10px] text-muted-foreground">
+                    <span>preview.pdf</span>
+                    <span>US Letter · 1 page</span>
+                  </div>
+                  <div className="mx-auto max-w-[360px] overflow-hidden rounded-sm bg-white shadow-[0_24px_48px_-20px_rgba(9,9,11,0.28)] ring-1 ring-black/5">
+                    <TemplateThumbnail slug="jakes" name="Jake's Resume" eager />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-card px-5 py-3 text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5">
+                  <FileCheck2 className="h-3.5 w-3.5 text-success" />
+                  Rendered directly from the live PDF component
+                </span>
+                <Link
+                  href={mainHref}
+                  className="inline-flex items-center gap-1 font-medium text-foreground transition hover:opacity-70"
+                >
+                  Open studio <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* Principles Strip */}
+        <section className="border-y border-border bg-card px-5 py-16 sm:px-8">
+          <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-3 md:gap-12">
+            {PRINCIPLES.map((item, idx) => (
+              <Reveal key={item.title} delay={idx * 0.06}>
+                <div className="font-mono text-[11px] text-muted-foreground">0{idx + 1}</div>
+                <h2 className="mt-3 text-base font-semibold tracking-[-0.02em] text-foreground">
+                  {item.title}
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.detail}</p>
+              </Reveal>
+            ))}
+          </div>
+        </section>
+
+        {/* Connected Workflow Bento Grid */}
+        <section id="workflow" className="px-5 py-24 sm:px-8 lg:py-28">
+          <div className="mx-auto max-w-6xl">
+            <Reveal className="max-w-xl">
+              <p className="eyebrow">Workflow</p>
+              <h2 className="mt-5 font-display text-3xl sm:text-5xl">
+                Built like a quiet, sharp tool.
+              </h2>
+              <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
+                Every stage stays connected — layout, content, AI matching, claim checks, scoring,
+                and export.
               </p>
-              <div className="reveal reveal-delay-3 mt-8 flex flex-wrap gap-3">
-                {authPending ? <Button size="lg" disabled className="invisible">Build your resume <ArrowRight /></Button> :
-                  authed ? <Button size="lg" asChild><Link href="/gallery">Open template gallery <ArrowRight /></Link></Button> :
-                  authReady ? <Button size="lg" onClick={start}>Build your resume <ArrowRight /></Button> :
-                  <Button size="lg" asChild><Link href="/templates">Explore templates <ArrowRight /></Link></Button>}
-                <Button size="lg" variant="outline" asChild><Link href="/ats-checker">Check a resume <Gauge /></Link></Button>
-              </div>
-              <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-xs font-semibold text-muted-foreground">
-                <span className="inline-flex items-center gap-1.5"><Check className="h-4 w-4 text-success" /> Real PDF preview</span>
-                <span className="inline-flex items-center gap-1.5"><Check className="h-4 w-4 text-success" /> Your facts stay yours</span>
-                <span className="inline-flex items-center gap-1.5"><Check className="h-4 w-4 text-success" /> Free ATS check</span>
-              </div>
-            </div>
-            <div className="relative reveal reveal-delay-2">
-              <div className="absolute -inset-6 rounded-[48px] bg-gradient-to-br from-indigo-400/20 via-violet-400/10 to-sky-400/20 blur-3xl" aria-hidden />
-              <div className="glass-panel relative overflow-hidden rounded-[28px] p-2 shadow-[0_35px_90px_-40px_rgba(48,63,138,.45)] sm:p-3">
-                <div className="flex items-center justify-between rounded-t-[20px] border-b border-border bg-card/80 px-4 py-3">
-                  <div className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-[#ff7773]" /><span className="h-2.5 w-2.5 rounded-full bg-[#f4c95d]" /><span className="h-2.5 w-2.5 rounded-full bg-[#6ad4a9]" /><span className="ml-3 text-xs font-semibold text-muted-foreground">ATSWeave / Resume editor</span></div>
-                  <span className="rounded-full bg-success-soft px-2.5 py-1 text-[10px] font-bold text-success">LIVE PDF</span>
-                </div>
-                <div className="grid min-h-[410px] grid-cols-[.64fr_1fr] gap-2 bg-muted/60 p-2 sm:min-h-[500px] sm:gap-3 sm:p-3">
-                  <div className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3 sm:p-4">
-                    <div className="text-[10px] font-bold uppercase tracking-[.15em] text-accent">Edit content</div>
-                    <div className="font-display text-base sm:text-xl">A resume that reads like you.</div>
-                    <div className="mt-1 space-y-2">
-                      {["Contact details", "Experience", "Skills", "Projects", "Education"].map((item, i) =>
-                        <div key={item} className="flex items-center gap-2 rounded-lg border border-border bg-background px-2 py-2 text-[10px] font-semibold text-muted-foreground sm:px-3 sm:text-xs">
-                          <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md bg-accent/10 text-accent">{i + 1}</span>{item}
-                        </div>)}
+            </Reveal>
+
+            <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {WORKFLOW.map((step, i) => (
+                <Reveal key={step.n} delay={(i % 3) * 0.05}>
+                  <Link
+                    href={step.href}
+                    className="lift-card group flex h-full flex-col justify-between rounded-2xl border border-border bg-card p-6"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <span className="grid h-9 w-9 place-items-center rounded-xl border border-border bg-muted/60 text-foreground transition group-hover:bg-foreground group-hover:text-background">
+                          <step.icon className="h-4 w-4" strokeWidth={1.8} />
+                        </span>
+                        <span className="font-mono text-[11px] text-muted-foreground">{step.n}</span>
+                      </div>
+                      <h3 className="mt-6 text-base font-semibold tracking-[-0.02em] text-foreground">
+                        {step.title}
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                        {step.detail}
+                      </p>
                     </div>
-                    <div className="mt-auto rounded-lg border border-accent/20 bg-accent/5 p-2 text-[10px] font-medium text-muted-foreground sm:p-3 sm:text-xs">Match to a job, then export the exact PDF you see.</div>
-                  </div>
-                  <div className="overflow-hidden rounded-xl border border-border bg-[#e6ebf5] p-2 sm:p-3">
-                    <div className="mb-2 flex items-center justify-between text-[10px] font-semibold text-[#53637b]"><span>Document preview</span><span>Letter · PDF</span></div>
-                    <div className="mx-auto max-w-[340px] overflow-hidden rounded-sm bg-white shadow-[0_20px_35px_-18px_rgba(9,18,38,.5)]">
-                      <TemplateThumbnail slug="jakes" name="Jake's resume" eager />
-                    </div>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between rounded-b-[20px] bg-card px-4 py-3 text-[10px] font-semibold text-muted-foreground sm:text-xs">
-                  <span className="inline-flex items-center gap-1.5"><FileCheck2 className="h-3.5 w-3.5 text-success" /> Actual template preview</span>
-                  <Link href={mainHref} className="inline-flex items-center gap-1 text-accent hover:underline">Explore the workflow <ArrowRight className="h-3 w-3" /></Link>
-                </div>
-              </div>
+                    <span className="mt-6 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition group-hover:text-foreground">
+                      Open <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                    </span>
+                  </Link>
+                </Reveal>
+              ))}
             </div>
           </div>
         </section>
 
-        <section id="how" className="border-y border-border bg-card/45 px-5 py-20 sm:px-8 lg:py-28">
-          <div className="mx-auto max-w-7xl">
-            <Reveal className="max-w-2xl"><p className="eyebrow">One connected workflow</p><h2 className="mt-5 font-display text-4xl sm:text-5xl">From first draft to final PDF.</h2>
-              <p className="mt-4 text-muted-foreground">Every step has a purpose. Move from layout to content to job match, with the document in view.</p></Reveal>
-            <div className="mt-11 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {journey.map((step, i) => <Reveal key={step.title}>
-                <Link href={step.href} className="lift-card group flex h-full flex-col rounded-[24px] border border-border bg-card p-6 shadow-sm">
-                  <div className="flex items-center justify-between"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-accent/10 text-accent"><step.icon className="h-5 w-5" /></span><span className="font-mono text-xs text-muted-foreground">0{i + 1} / 06</span></div>
-                  <h3 className="mt-6 font-display text-xl">{step.title}</h3><p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">{step.detail}</p>
-                  <span className="mt-5 inline-flex items-center gap-1 text-xs font-bold text-accent">Explore <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1" /></span>
-                </Link></Reveal>)}
-            </div>
+        {/* Real Templates Showcase */}
+        <section className="px-5 pb-24 sm:px-8 lg:pb-28">
+          <div className="mx-auto max-w-6xl">
+            <Reveal className="flex flex-wrap items-end justify-between gap-4">
+              <div className="max-w-xl">
+                <p className="eyebrow">Templates</p>
+                <h2 className="mt-5 font-display text-3xl sm:text-5xl">
+                  Nine timeless, ATS-safe frames.
+                </h2>
+              </div>
+              <Button variant="secondary" asChild>
+                <Link href="/templates">
+                  View all templates <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+            </Reveal>
+
+            <Reveal className="preview-stage mt-10 overflow-hidden rounded-[24px] border border-border/40 p-4 sm:p-8">
+              <LandingResumeSlider />
+            </Reveal>
           </div>
         </section>
 
-        <section className="ambient-section px-5 py-20 sm:px-8 lg:py-28">
-          <div className="mx-auto max-w-7xl"><Reveal className="mx-auto max-w-2xl text-center"><p className="eyebrow">The document is the product</p><h2 className="mt-5 font-display text-4xl sm:text-5xl">Explore real resume layouts.</h2><p className="mt-4 text-muted-foreground">These previews use ATSWeave templates. Open one to edit that same layout with your content.</p></Reveal></div>
-          <Reveal className="mx-auto mt-10 max-w-6xl overflow-hidden rounded-[28px] border border-border bg-ink p-3 shadow-[0_32px_70px_-38px_rgba(9,18,38,.6)] sm:p-5">
-            <LandingResumeSlider />
-          </Reveal>
-        </section>
-
-        <section className="px-5 pb-20 sm:px-8 lg:pb-28">
-          <Reveal className="mx-auto grid max-w-7xl items-center gap-8 overflow-hidden rounded-[32px] bg-ink p-8 text-ink-foreground sm:p-12 lg:grid-cols-[1fr_auto]">
-            <div><p className="text-xs font-bold uppercase tracking-[.16em] text-[#aaa5ff]">Know before you apply</p><h2 className="mt-4 max-w-xl font-display text-3xl sm:text-4xl">See the match. Find the gaps. Send with confidence.</h2>
-              <p className="mt-4 max-w-xl text-sm text-slate-300">Upload an existing PDF or paste resume text and a job description. See keyword coverage, missing requirements, and formatting risks. No account needed.</p></div>
-            <Button size="lg" asChild><Link href="/ats-checker">Open ATS checker <ArrowRight /></Link></Button>
+        {/* Calm High-Contrast Closing CTA */}
+        <section className="px-5 pb-24 sm:px-8">
+          <Reveal className="mx-auto max-w-6xl overflow-hidden rounded-[28px] border border-border bg-ink px-7 py-14 text-ink-foreground sm:px-14 sm:py-16">
+            <div className="flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
+              <div className="max-w-xl">
+                <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-zinc-400">
+                  <Sparkles className="h-3.5 w-3.5" /> Free · No signup needed
+                </span>
+                <h2 className="mt-4 font-display text-3xl text-white sm:text-4xl">
+                  Check how your resume reads before you apply.
+                </h2>
+                <p className="mt-3 text-sm leading-relaxed text-zinc-400 sm:text-base">
+                  Upload any PDF or paste text alongside a job description to see keyword coverage,
+                  action-verb strength, and formatting risks.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <Button
+                  size="lg"
+                  className="bg-white text-zinc-950 hover:bg-zinc-200"
+                  asChild
+                >
+                  <Link href="/ats-checker">
+                    Open ATS checker <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </Button>
+              </div>
+            </div>
           </Reveal>
         </section>
       </main>
-      <footer className="border-t border-border bg-card/50 px-5 py-8 sm:px-8"><div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 text-xs text-muted-foreground">
-        <BrandMark /><span>Build with clarity. Apply with confidence.</span><div className="flex gap-5"><Link href="/templates" className="hover:text-foreground">Templates</Link><Link href="/ats-checker" className="hover:text-foreground">ATS checker</Link></div>
-      </div></footer>
+
+      <footer className="border-t border-border bg-background px-5 py-9 sm:px-8">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 text-xs text-muted-foreground">
+          <BrandMark />
+          <div className="flex items-center gap-6">
+            <Link href="/templates" className="transition hover:text-foreground">
+              Templates
+            </Link>
+            <Link href="/ats-checker" className="transition hover:text-foreground">
+              ATS Checker
+            </Link>
+            <Link href="/gallery" className="transition hover:text-foreground">
+              Workspace
+            </Link>
+          </div>
+          <span className="font-mono text-[11px]">© {new Date().getFullYear()} ATSWeave</span>
+        </div>
+      </footer>
     </div>
   );
 }

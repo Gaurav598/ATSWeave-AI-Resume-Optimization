@@ -54,47 +54,47 @@ export function LandingResumeSlider({ className }: { className?: string }) {
         type="button"
         aria-label="Previous resume"
         onClick={() => emblaApi?.scrollPrev()}
-        className="absolute left-0 top-[46%] z-20 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/45 text-white shadow-lg backdrop-blur-sm transition hover:bg-accent hover:text-accent-foreground sm:left-1 sm:h-14 sm:w-14"
+        className="absolute left-0 top-[46%] z-20 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-zinc-900/75 text-white shadow-lg backdrop-blur-md transition hover:bg-white hover:text-zinc-950 sm:left-2 sm:h-12 sm:w-12"
       >
-        <ChevronLeft className="h-6 w-6" />
+        <ChevronLeft className="h-5 w-5" />
       </button>
       <button
         type="button"
         aria-label="Next resume"
         onClick={() => emblaApi?.scrollNext()}
-        className="absolute right-0 top-[46%] z-20 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/45 text-white shadow-lg backdrop-blur-sm transition hover:bg-accent hover:text-accent-foreground sm:right-1 sm:h-14 sm:w-14"
+        className="absolute right-0 top-[46%] z-20 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-zinc-900/75 text-white shadow-lg backdrop-blur-md transition hover:bg-white hover:text-zinc-950 sm:right-2 sm:h-12 sm:w-12"
       >
-        <ChevronRight className="h-6 w-6" />
+        <ChevronRight className="h-5 w-5" />
       </button>
 
-      <div className="cursor-grab overflow-hidden px-10 sm:px-16" ref={emblaRef}>
-        <div className="flex h-[min(68vh,760px)] items-center">
+      <div className="overflow-hidden px-10 sm:px-16" ref={emblaRef}>
+        <div className="flex h-[min(64vh,680px)] items-center">
           {SLIDES.map((slide, index) => {
             const isCenter = selected === index;
             const href = `/editor/new?templateId=${encodeURIComponent(slide.slug)}&mode=manual&source=example`;
             return (
               <div
                 key={slide.slug}
-                className="flex h-full min-w-0 shrink-0 grow-0 basis-[90%] justify-center px-2 sm:basis-[64%] lg:basis-[48%]"
+                className="flex h-full min-w-0 shrink-0 grow-0 basis-[90%] justify-center px-2 sm:basis-[62%] lg:basis-[46%]"
               >
                 <Link
                   href={href}
                   aria-label={`Edit ${slide.name}`}
                   className={cn(
-                    "h-full max-w-full text-left transition duration-300",
-                    isCenter ? "scale-100 opacity-100" : "scale-[0.9] opacity-55",
+                    "h-full max-w-full text-left transition-all duration-300 ease-out",
+                    isCenter ? "scale-100 opacity-100" : "scale-[0.9] opacity-45 hover:opacity-75",
                   )}
                 >
                   <div
                     className={cn(
-                      "relative h-full overflow-hidden rounded-xl border border-black/10 bg-white",
-                      isCenter && "ring-2 ring-accent/35",
+                      "relative h-full overflow-hidden rounded-md bg-white ring-1",
+                      isCenter ? "ring-white/30" : "ring-white/10",
                     )}
                     style={{
                       aspectRatio: "8.5 / 11",
                       boxShadow: isCenter
-                        ? "0 40px 70px -20px rgba(0,0,0,0.72)"
-                        : "0 18px 36px -20px rgba(0,0,0,0.5)",
+                        ? "0 36px 72px -20px rgba(0,0,0,0.8)"
+                        : "0 16px 32px -20px rgba(0,0,0,0.6)",
                     }}
                   >
                     <TemplateThumbnail
@@ -112,7 +112,7 @@ export function LandingResumeSlider({ className }: { className?: string }) {
         </div>
       </div>
 
-      <div className="mt-5 flex items-center justify-center gap-2">
+      <div className="mt-6 flex items-center justify-center gap-1.5">
         {SLIDES.map((slide, index) => (
           <button
             key={slide.slug}
@@ -120,14 +120,14 @@ export function LandingResumeSlider({ className }: { className?: string }) {
             aria-label={`Show ${slide.name}`}
             onClick={() => emblaApi?.scrollTo(index)}
             className={cn(
-              "h-2 rounded-full transition-all",
-              index === selected ? "w-8 bg-accent" : "w-2 bg-white/25 hover:bg-white/45",
+              "h-1.5 rounded-full transition-all duration-200",
+              index === selected ? "w-7 bg-white" : "w-1.5 bg-white/25 hover:bg-white/50",
             )}
           />
         ))}
       </div>
-      <p className="mt-3 text-center text-xs text-white/65">
-        Click a page to edit it · use arrows, dots, or a trackpad swipe
+      <p className="mt-3 text-center font-mono text-[11px] text-zinc-400">
+        Click any page to edit · arrows, dots, or trackpad swipe
       </p>
     </div>
   );

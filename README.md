@@ -5,6 +5,7 @@ ATSWeave helps people build a resume, compare it with a job description, and exp
 ## Implemented features
 
 - Auth.js Google OAuth, with an optional local demo-login setting.
+- Architectural monochrome UI (Inter + JetBrains Mono, gallery alabaster light & obsidian dark modes, restrained emerald status accents, scroll-linked hero preview, spring navigation pills, and `prefers-reduced-motion` support).
 - Prisma-backed PostgreSQL profiles, resume templates, edits, saved versions, and generation jobs.
 - Job-description analysis, keyword matching, AI-assisted rewriting, and a validation pass that blocks unsupported employers, schools, skills, and fabricated summary metrics.
 - A local rules-based provider when no AI key is configured. Its output is **not** from Gemini or another live language model.

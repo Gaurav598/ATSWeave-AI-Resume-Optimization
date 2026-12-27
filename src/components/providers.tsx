@@ -1,6 +1,7 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MotionConfig } from "framer-motion";
 import { SessionProvider } from "next-auth/react";
 import { ThemeProvider } from "next-themes";
 import { useState } from "react";
@@ -25,8 +26,10 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
           storageKey="atsweave-theme-v3"
           disableTransitionOnChange
         >
-          {children}
-          <Toaster />
+          <MotionConfig reducedMotion="user">
+            {children}
+            <Toaster />
+          </MotionConfig>
         </ThemeProvider>
       </QueryClientProvider>
     </SessionProvider>

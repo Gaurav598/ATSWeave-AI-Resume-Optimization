@@ -116,11 +116,11 @@ export default function DashboardPage() {
   });
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-5 py-12 sm:px-8">
+    <div className="mx-auto w-full max-w-6xl px-5 py-12 sm:px-8 lg:py-16">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow">Library</p>
-          <h1 className="mt-4 font-display text-4xl sm:text-5xl">Your resume workspace.</h1>
+          <p className="eyebrow">Workspace</p>
+          <h1 className="mt-4 font-display text-4xl sm:text-5xl">Your resumes.</h1>
         </div>
         <Button asChild>
           <Link href="/gallery">New from template</Link>
@@ -160,7 +160,7 @@ export default function DashboardPage() {
                   onClick={() => setFilterMode(mode)}
                   className={
                     filterMode === mode
-                      ? "rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground"
+                      ? "rounded-full bg-foreground px-3 py-1 text-xs font-medium text-background"
                       : "rounded-full px-3 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
                   }
                 >
@@ -206,7 +206,7 @@ export default function DashboardPage() {
         {filtered.map((resume) => (
           <div
             key={resume.id}
-            className="lift-card flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-border bg-card/90 p-5 shadow-[0_16px_32px_-24px_rgba(35,55,110,.26)]"
+            className="lift-card flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card p-4 sm:p-5"
           >
             <Link
               href={`/editor/${resume.id}`}
@@ -228,7 +228,11 @@ export default function DashboardPage() {
             </Link>
             <div className="flex shrink-0 flex-wrap items-center gap-2">
               <Badge variant="outline">{MODE_LABELS[resume.mode] ?? resume.mode}</Badge>
-              {typeof resume.atsScore === "number" && <Badge variant="accent">{resume.atsScore} ATS</Badge>}
+              {typeof resume.atsScore === "number" && (
+                <Badge variant={resume.atsScore >= 75 ? "success" : "accent"}>
+                  {resume.atsScore} ATS
+                </Badge>
+              )}
               <Button variant="outline" size="sm" asChild>
                 <a href={`/api/resumes/${resume.id}/pdf?download=1`}>
                   <Download className="h-3.5 w-3.5" /> PDF
@@ -266,9 +270,11 @@ export default function DashboardPage() {
 
 function StatCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="glass-panel rounded-2xl px-4 py-3.5">
-      <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</div>
-      <div className="mt-1 font-display text-2xl tabular-nums">{value}</div>
+    <div className="rounded-2xl border border-border bg-card px-5 py-4">
+      <div className="font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+        {label}
+      </div>
+      <div className="mt-1.5 font-display text-3xl tabular-nums text-foreground">{value}</div>
     </div>
   );
 }

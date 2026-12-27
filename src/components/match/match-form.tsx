@@ -145,88 +145,99 @@ export function MatchForm({ templateId }: { templateId: string }) {
   };
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-5 py-12 sm:px-8">
-      <p className="eyebrow">AI path</p>
+    <div className="mx-auto w-full max-w-5xl px-5 py-12 sm:px-8 lg:py-16">
+      <p className="eyebrow">AI match</p>
       <h1 className="mt-4 max-w-3xl font-display text-4xl sm:text-5xl">
         Match {template?.name ? template.name : "this template"} to the role.
       </h1>
 
-      {template?.slug ? (
-        <div className="mt-6 w-40">
-          <TemplateThumbnail slug={template.slug} name={template.name} />
-        </div>
-      ) : null}
-
-      <p className="mt-4 text-muted-foreground">
-        Only facts from your career profile and the job description below are used. Nothing is invented,
-        and skills you don&apos;t have are reported rather than claimed.
-      </p>
-
-      {!ready && (
-        <div className="mt-6 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
-          Add your name, email, and at least one role or degree first — we collect it once, then never ask
-          again.
-          <Button
-            className="ml-3"
-            size="sm"
-            onClick={() => router.push(`/profile?next=/match/${templateId}`)}
-          >
-            Complete profile
-          </Button>
-        </div>
-      )}
-
-      <div className="glass-panel mt-8 grid gap-4 rounded-3xl p-5 sm:p-7">
-        <div className="flex gap-2">
-          <input
-            className="h-11 flex-1 rounded-xl border border-border bg-background px-3 text-sm"
-            placeholder="Import from URL (many job boards block this — pasting is more reliable)"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-          />
-          <Button variant="secondary" onClick={importUrl} disabled={importing || !url.trim()}>
-            {importing ? "Importing…" : "Import"}
-          </Button>
-        </div>
-
-        <Textarea
-          className="min-h-64"
-          placeholder="Paste the full job description here."
-          value={jd}
-          onChange={(e) => setJd(e.target.value)}
-        />
-
-        <div className="text-sm text-muted-foreground">
-          {extracting
-            ? "Extracting keywords…"
-            : keywords.length
-              ? "Remove any keyword you don't want targeted — the rest drive the rewrite."
-              : "Paste a job description above and its keywords appear here."}
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          {keywords.map((keyword) => (
-            <button
-              key={keyword}
-              type="button"
-              onClick={() => setKeywords((list) => list.filter((k) => k !== keyword))}
-            >
-              <Badge variant="accent">{keyword} ×</Badge>
-            </button>
-          ))}
-        </div>
-
-        <Button
-          disabled={!ready || jd.trim().length < MIN_JD_LENGTH || starting}
-          onClick={generate}
-        >
-          {starting ? "Starting…" : "Generate ATS-matched resume"}
-        </Button>
-        {jd.trim().length > 0 && jd.trim().length < MIN_JD_LENGTH ? (
-          <p className="text-xs text-muted-foreground">
-            Paste a bit more of the job description (at least 40 characters).
-          </p>
+      <div className="mt-8 grid gap-8 lg:grid-cols-[180px_1fr] lg:items-start">
+        {template?.slug ? (
+          <div className="preview-stage w-44 rounded-2xl border border-border p-2.5 lg:w-full">
+            <div className="overflow-hidden rounded-sm bg-white shadow-lg">
+              <TemplateThumbnail slug={template.slug} name={template.name} />
+            </div>
+          </div>
         ) : null}
+        <div className="min-w-0 space-y-5">
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Only facts from your career profile and the job description below are used. Nothing is
+            invented, and skills you don&apos;t have are reported rather than claimed.
+          </p>
+
+          {!ready && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-foreground">
+              <span>
+                Add your name, email, and at least one role or degree first — we collect it once.
+              </span>
+              <Button
+                size="sm"
+                onClick={() => router.push(`/profile?next=/match/${templateId}`)}
+              >
+                Complete profile
+              </Button>
+            </div>
+          )}
+
+      <div className="rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-[0_12px_32px_-24px_rgba(9,9,11,0.12)]">
+        <div className="grid gap-4">
+          <div className="flex gap-2">
+            <input
+              className="h-10 flex-1 rounded-xl border border-border bg-background px-3.5 text-sm outline-none transition placeholder:text-muted-foreground/70 focus:border-foreground focus:ring-2 focus:ring-ring/15"
+              placeholder="Import from URL (many job boards block this — pasting is more reliable)"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+            />
+            <Button variant="secondary" onClick={importUrl} disabled={importing || !url.trim()}>
+              {importing ? "Importing…" : "Import"}
+            </Button>
+          </div>
+
+          <Textarea
+            className="min-h-64"
+            placeholder="Paste the full job description here."
+            value={jd}
+            onChange={(e) => setJd(e.target.value)}
+          />
+
+          <div className="text-xs text-muted-foreground">
+            {extracting
+              ? "Extracting keywords…"
+              : keywords.length
+                ? "Click any keyword to exclude it — the rest drive the rewrite."
+                : "Paste a job description above and its keywords appear here."}
+          </div>
+
+          {keywords.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {keywords.map((keyword) => (
+                <button
+                  key={keyword}
+                  type="button"
+                  onClick={() => setKeywords((list) => list.filter((k) => k !== keyword))}
+                  className="transition hover:opacity-75"
+                >
+                  <Badge variant="accent">{keyword} ×</Badge>
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          <Button
+            size="lg"
+            disabled={!ready || jd.trim().length < MIN_JD_LENGTH || starting}
+            onClick={generate}
+          >
+            {starting ? "Starting…" : "Generate ATS-matched resume"}
+          </Button>
+          {jd.trim().length > 0 && jd.trim().length < MIN_JD_LENGTH ? (
+            <p className="text-xs text-muted-foreground">
+              Paste a bit more of the job description (at least 40 characters).
+            </p>
+          ) : null}
+        </div>
+      </div>
+      </div>
       </div>
     </div>
   );

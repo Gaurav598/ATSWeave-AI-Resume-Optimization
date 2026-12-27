@@ -281,18 +281,20 @@ export function ResumeEditor({ resumeId }: { resumeId: string }) {
   const empty = isEmptyResume(draft);
 
   const previewPane = (
-    <div className="h-full min-h-[280px] overflow-auto bg-desk">
-      <div className="mx-auto w-full max-w-[620px] px-3 py-4 sm:px-4">
-        <ResumePdfFrame
-          blob={pdf.blob}
-          rendering={pdf.rendering}
-          error={pdf.error}
-          empty={empty}
-          emptyHint="Fill the form on the right — this is the exact PDF you'll download."
-          pages={3}
-        />
-        <p className="mt-2 text-center text-[11px] text-muted-foreground">
-          This is the actual PDF — what you see here is what downloads.
+    <div className="h-full min-h-[280px] overflow-auto bg-desk surface-dots">
+      <div className="mx-auto w-full max-w-[620px] px-4 py-6 sm:px-6">
+        <div className="overflow-hidden rounded-sm bg-white shadow-[0_24px_48px_-24px_rgba(9,9,11,0.28)] ring-1 ring-black/5">
+          <ResumePdfFrame
+            blob={pdf.blob}
+            rendering={pdf.rendering}
+            error={pdf.error}
+            empty={empty}
+            emptyHint="Fill the form on the right — this is the exact PDF you'll download."
+            pages={3}
+          />
+        </div>
+        <p className="mt-3 text-center font-mono text-[10px] text-muted-foreground">
+          Live PDF · what you see here is what downloads
         </p>
       </div>
     </div>
@@ -427,11 +429,11 @@ export function ResumeEditor({ resumeId }: { resumeId: string }) {
 
   return (
     <div className="flex h-[calc(100dvh-64px)] flex-col bg-background">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card/85 px-3 py-2 backdrop-blur-xl sm:gap-3 sm:px-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card/90 px-3 py-2 backdrop-blur-xl sm:gap-3 sm:px-4">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <Input
             key={resume.id}
-            className="h-9 max-w-[160px] border-transparent bg-transparent px-2 font-medium shadow-none focus-visible:border-border focus-visible:bg-card sm:max-w-[220px]"
+            className="h-9 max-w-[160px] rounded-lg border-transparent bg-transparent px-2 text-sm font-medium shadow-none hover:border-border focus-visible:border-border focus-visible:bg-background sm:max-w-[240px]"
             defaultValue={resume.title}
             onBlur={(e) => {
               const title = e.target.value.trim();
@@ -443,7 +445,7 @@ export function ResumeEditor({ resumeId }: { resumeId: string }) {
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="hidden truncate rounded-full border border-border bg-muted/50 px-2.5 py-0.5 text-xs text-muted-foreground transition hover:border-accent/40 hover:text-foreground sm:inline"
+                  className="hidden truncate rounded-full border border-border bg-muted/60 px-2.5 py-1 font-mono text-[11px] text-muted-foreground transition hover:border-border-strong hover:text-foreground sm:inline"
                 >
                   {templateName}
                 </button>
@@ -589,8 +591,8 @@ export function ResumeEditor({ resumeId }: { resumeId: string }) {
         </Panel>
         <Separator
           className={cn(
-            "bg-border transition-colors hover:bg-accent",
-            narrow ? "h-1.5 w-full" : "w-1.5",
+            "bg-border transition-colors hover:bg-foreground/40",
+            narrow ? "h-1 w-full" : "w-1",
           )}
         />
         <Panel defaultSize={narrow ? 58 : 54} minSize={narrow ? 32 : 30}>

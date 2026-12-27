@@ -66,8 +66,8 @@ export function AtsCoachPanel({
     <div className="space-y-5 p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-accent">
-            <Sparkles className="h-3.5 w-3.5" /> Live ATS Coach
+          <p className="flex items-center gap-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+            <Sparkles className="h-3.5 w-3.5 text-foreground" /> Live ATS Coach
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
             Scored locally as you edit — no API calls required. Estimate only, not a vendor ATS score.
@@ -124,9 +124,9 @@ export function AtsCoachPanel({
                     className={cn(
                       "h-full rounded-full transition-all duration-300",
                       metric.value >= 75
-                        ? "bg-emerald-500"
+                        ? "bg-success"
                         : metric.value >= 45
-                          ? "bg-accent"
+                          ? "bg-foreground"
                           : "bg-amber-500",
                     )}
                     style={{ width: `${Math.max(0, Math.min(100, metric.value))}%` }}

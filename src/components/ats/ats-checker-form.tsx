@@ -47,7 +47,7 @@ export function AtsCheckerForm() {
   const [result, setResult] = useState<Result | null>(null);
 
   return (
-    <div className="mx-auto grid w-full max-w-7xl gap-8 px-5 py-14 sm:px-8 lg:grid-cols-[1.05fr_0.95fr]">
+    <div className="mx-auto grid w-full max-w-6xl gap-8 px-5 py-14 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:py-20">
       <div>
         <p className="eyebrow">Free ATS match checker</p>
         <h1 className="mt-4 font-display text-4xl text-foreground md:text-5xl">
@@ -157,7 +157,7 @@ export function AtsCheckerForm() {
         </div>
       </div>
 
-      <div className="glass-panel rounded-3xl p-6">
+      <div className="rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-[0_12px_32px_-24px_rgba(9,9,11,0.1)]">
         {!result ? (
           <div className="flex h-full min-h-[360px] flex-col justify-center gap-5">
             <div>
@@ -166,17 +166,17 @@ export function AtsCheckerForm() {
             </div>
             <ol className="space-y-3 text-sm text-muted-foreground">
               <li className="flex gap-3">
-                <span className="font-display text-lg text-accent">1</span>
+                <span className="font-mono text-xs font-medium text-foreground pt-0.5">01</span>
                 <span>Paste the full job description on the left, or upload a JD PDF (a sample is pre-filled).</span>
               </li>
               <li className="flex gap-3">
-                <span className="font-display text-lg text-accent">2</span>
+                <span className="font-mono text-xs font-medium text-foreground pt-0.5">02</span>
                 <span>
                   Upload your resume PDF (or paste text). Building a resume on ATSWeave first is optional.
                 </span>
               </li>
               <li className="flex gap-3">
-                <span className="font-display text-lg text-accent">3</span>
+                <span className="font-mono text-xs font-medium text-foreground pt-0.5">03</span>
                 <span>
                   Click <strong className="text-foreground">Calculate match score</strong> — results (keywords, gaps,
                   formatting) show here.
@@ -188,10 +188,10 @@ export function AtsCheckerForm() {
           <div className="space-y-6">
             <div className="flex items-end justify-between gap-4">
               <div>
-                <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
+                <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
                   Keyword &amp; structure match
                 </p>
-                <div className="mt-1 font-display text-6xl tracking-tight text-foreground">{result.score}</div>
+                <div className="mt-1 font-display text-6xl tracking-tight tabular-nums text-foreground">{result.score}</div>
                 <p className="mt-1 text-xs text-muted-foreground">
                   Seniority signal: {result.analysis.seniorityLevel}
                   {result.meta?.analysisSource
@@ -291,7 +291,7 @@ export function AtsCheckerForm() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-accent/25 bg-accent/5 p-4">
+            <div className="rounded-2xl border border-border bg-muted/50 p-4">
               <p className="text-sm font-medium text-foreground">Want to close these gaps cleanly?</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 Open an ATS-safe template in the live editor and tailor your real experience with ATS Coach.
@@ -316,11 +316,11 @@ function Stat({ label, value }: { label: string; value: number }) {
         <span className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</span>
         <span className="font-mono text-sm font-semibold tabular-nums text-foreground">{value}%</span>
       </div>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-border">
+      <div className="mt-2 h-1 overflow-hidden rounded-full bg-border">
         <div
           className={cn(
-            "h-full rounded-full transition-all duration-300",
-            value >= 75 ? "bg-emerald-500" : value >= 45 ? "bg-accent" : "bg-amber-500",
+            "h-full rounded-full transition-all duration-500",
+            value >= 75 ? "bg-success" : value >= 45 ? "bg-foreground" : "bg-amber-500",
           )}
           style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
         />

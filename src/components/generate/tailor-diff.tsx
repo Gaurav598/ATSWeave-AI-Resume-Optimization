@@ -93,7 +93,7 @@ export function TailorDiff({
               {before.summary}
             </p>
           ) : null}
-          <p className="rounded-lg border border-accent/25 bg-accent/10 px-3 py-2 text-xs text-foreground">
+          <p className="rounded-lg border border-border bg-muted/70 px-3 py-2 text-xs text-foreground">
             {after?.summary}
           </p>
         </div>
@@ -121,7 +121,7 @@ export function TailorDiff({
                   </p>
                 ) : null}
                 <p className="flex items-start gap-1.5 text-xs text-foreground">
-                  <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
+                  <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" />
                   <span>{change.after}</span>
                 </p>
               </li>

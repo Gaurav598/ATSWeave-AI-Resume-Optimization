@@ -85,55 +85,55 @@ export function TemplateGallery({
   const current = templates[selected];
 
   return (
-    <div className="relative flex min-h-[calc(100vh-64px)] flex-col overflow-hidden text-foreground">
-      <div className="preview-stage pointer-events-none absolute inset-0" />
-      <div className="surface-grid pointer-events-none absolute inset-0 opacity-30" />
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#101c38]/20 via-transparent to-[#101c38]/35" />
+    <div className="preview-stage relative flex min-h-[calc(100vh-64px)] flex-col overflow-hidden text-white">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1px)] [background-size:24px_24px] opacity-50" />
 
-      <div className="relative mx-auto flex w-full max-w-[1600px] flex-1 flex-col px-3 pb-8 pt-5 sm:px-6">
-        <div className="mb-4 text-center md:mb-5">
-          <p className="eyebrow">Template gallery</p>
-          <h1 className="mt-3 font-display text-3xl text-white md:text-4xl">Choose your starting point.</h1>
-          <p className="mx-auto mt-1.5 max-w-xl text-sm text-white/60">
-            Click a resume to edit it. Use the arrows, dots, or press ← → to browse.
+      <div className="relative mx-auto flex w-full max-w-[1600px] flex-1 flex-col px-3 pb-8 pt-6 sm:px-6">
+        <div className="mb-5 text-center">
+          <span className="inline-flex items-center rounded-full border border-white/15 bg-white/5 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-zinc-300">
+            Template gallery
+          </span>
+          <h1 className="mt-3 font-display text-3xl text-white md:text-4xl">
+            Choose your starting frame.
+          </h1>
+          <p className="mx-auto mt-1.5 max-w-xl text-sm text-zinc-400">
+            Click a page to open the live editor. Use arrows, dots, or press ← → to browse.
           </p>
         </div>
 
-        {templates.length === 0 && (
+        {templates.length === 0 ? (
           <div className="flex flex-1 items-center justify-center gap-6">
             {[0, 1, 2].map((i) => (
               <div
                 key={i}
                 className={cn(
-                  "h-[min(72vh,780px)] aspect-[8.5/11] rounded-xl bg-white shadow-xl",
-                  i === 1 ? "scale-100" : "hidden scale-90 opacity-50 sm:block",
+                  "h-[min(70vh,760px)] aspect-[8.5/11] rounded-md bg-white/90 shadow-xl",
+                  i === 1 ? "scale-100" : "hidden scale-90 opacity-40 sm:block",
                 )}
               />
             ))}
           </div>
-        )}
-
-        {templates.length > 0 && (
+        ) : (
           <div className="relative flex min-h-0 flex-1 flex-col">
             <button
               type="button"
               aria-label="Previous template"
               onClick={() => emblaApi?.scrollPrev()}
-              className="absolute left-0 top-[42%] z-20 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/45 text-white shadow-lg backdrop-blur-sm transition hover:bg-accent hover:text-accent-foreground sm:left-2 sm:h-14 sm:w-14"
+              className="absolute left-0 top-[44%] z-20 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-zinc-900/75 text-white shadow-lg backdrop-blur-md transition hover:bg-white hover:text-zinc-950 sm:left-2 sm:h-12 sm:w-12"
             >
-              <ChevronLeft className="h-6 w-6" />
+              <ChevronLeft className="h-5 w-5" />
             </button>
             <button
               type="button"
               aria-label="Next template"
               onClick={() => emblaApi?.scrollNext()}
-              className="absolute right-0 top-[42%] z-20 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/45 text-white shadow-lg backdrop-blur-sm transition hover:bg-accent hover:text-accent-foreground sm:right-2 sm:h-14 sm:w-14"
+              className="absolute right-0 top-[44%] z-20 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-zinc-900/75 text-white shadow-lg backdrop-blur-md transition hover:bg-white hover:text-zinc-950 sm:right-2 sm:h-12 sm:w-12"
             >
-              <ChevronRight className="h-6 w-6" />
+              <ChevronRight className="h-5 w-5" />
             </button>
 
-            <div className="min-h-0 flex-1 cursor-grab overflow-hidden px-10 sm:px-16" ref={emblaRef}>
-              <div className="flex h-[min(72vh,820px)] items-center">
+            <div className="min-h-0 flex-1 overflow-hidden px-10 sm:px-16" ref={emblaRef}>
+              <div className="flex h-[min(68vh,780px)] items-center">
                 {templates.map((template, index) => {
                   const isCenter = selected === index;
                   return (
@@ -145,20 +145,20 @@ export function TemplateGallery({
                         href={editorUrl(template.slug)}
                         aria-label={`Edit ${template.name}`}
                         className={cn(
-                          "h-full max-w-full text-left transition duration-300",
-                          isCenter ? "scale-100 opacity-100" : "scale-[0.92] opacity-60 hover:opacity-90",
+                          "h-full max-w-full text-left transition-all duration-300 ease-out",
+                          isCenter ? "scale-100 opacity-100" : "scale-[0.92] opacity-45 hover:opacity-80",
                         )}
                       >
                         <div
                           className={cn(
-                            "relative h-full overflow-hidden rounded-xl border border-black/10 bg-white",
-                            isCenter && "ring-2 ring-accent/40",
+                            "relative h-full overflow-hidden rounded-md bg-white ring-1",
+                            isCenter ? "ring-white/30" : "ring-white/10",
                           )}
                           style={{
                             aspectRatio: "8.5 / 11",
                             boxShadow: isCenter
-                              ? "0 40px 70px -20px rgba(0,0,0,0.72)"
-                              : "0 18px 36px -20px rgba(0,0,0,0.5)",
+                              ? "0 40px 80px -20px rgba(0,0,0,0.82)"
+                              : "0 18px 36px -20px rgba(0,0,0,0.55)",
                           }}
                         >
                           <TemplateThumbnail
@@ -178,13 +178,19 @@ export function TemplateGallery({
           </div>
         )}
 
-        {current && (
+        {current ? (
           <div className="mt-5 flex flex-col items-center gap-3">
             <div className="text-center">
               <div className="font-display text-2xl text-white md:text-3xl">{current.name}</div>
               <div className="mt-2 flex flex-wrap justify-center gap-2">
-                {current.atsSafe && <Badge variant="accent">ATS-Safe</Badge>}
-                <Badge variant="outline">{current.category}</Badge>
+                {current.atsSafe ? (
+                  <Badge variant="success" className="border-emerald-400/25 bg-emerald-500/15 text-emerald-300">
+                    ATS-Safe
+                  </Badge>
+                ) : null}
+                <Badge variant="outline" className="border-white/15 bg-white/5 text-zinc-300">
+                  {current.category}
+                </Badge>
               </div>
             </div>
             <div className="flex items-center gap-1.5">
@@ -194,26 +200,31 @@ export function TemplateGallery({
                   aria-label={`Go to ${t.name}`}
                   onClick={() => emblaApi?.scrollTo(i)}
                   className={cn(
-                    "h-2 rounded-full transition-all",
-                    i === selected ? "w-8 bg-accent" : "w-2 bg-white/25 hover:bg-white/45",
+                    "h-1.5 rounded-full transition-all duration-200",
+                    i === selected ? "w-7 bg-white" : "w-1.5 bg-white/25 hover:bg-white/50",
                   )}
                 />
               ))}
             </div>
-            <div className="flex flex-wrap justify-center gap-3">
-              <Button size="lg" asChild>
+            <div className="mt-1 flex flex-wrap justify-center gap-3">
+              <Button size="lg" className="bg-white text-zinc-950 hover:bg-zinc-200" asChild>
                 <Link href={editorUrl(current.id)}>
                   <PenLine className="h-4 w-4" /> Use {current.name}
                 </Link>
               </Button>
-              <Button size="lg" variant="secondary" asChild>
+              <Button
+                size="lg"
+                variant="outline"
+                className="border-white/20 bg-white/5 text-white hover:border-white/35 hover:bg-white/10"
+                asChild
+              >
                 <Link href={`/match/${current.id}`}>
-                  <Sparkles className="h-4 w-4" /> Build with AI
+                  <Sparkles className="h-4 w-4" /> Match with AI
                 </Link>
               </Button>
             </div>
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );

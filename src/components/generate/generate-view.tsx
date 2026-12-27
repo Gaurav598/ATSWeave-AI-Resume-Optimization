@@ -199,14 +199,14 @@ export function GenerateView({ resumeId, jobId }: { resumeId: string; jobId: str
           </div>
         ) : null}
 
-        <div className="glass-panel mt-8 overflow-hidden rounded-[28px]">
+        <div className="mt-8 overflow-hidden rounded-2xl border border-border bg-card">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-5 sm:px-7">
-            <div><p className="text-xs font-bold uppercase tracking-[.16em] text-accent">Live build</p>
+            <div><p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Live build</p>
               <h2 aria-live="polite" className="mt-1 font-display text-xl">{failure ? "The run stopped" : done ? "Your resume is ready" : activeStep?.label ?? "Waiting for the run"}</h2></div>
-            <span className="rounded-full border border-border bg-muted px-3 py-1.5 font-mono text-xs tabular-nums text-muted-foreground">{progress}%</span>
+            <span className="rounded-full border border-border bg-muted px-3 py-1 font-mono text-xs tabular-nums text-foreground">{progress}%</span>
           </div>
-          <div className="h-1.5 bg-muted" role="progressbar" aria-label="Generation progress" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
-            <motion.div className="h-full bg-gradient-to-r from-indigo-500 via-violet-500 to-sky-400" animate={{ width: `${progress}%` }} transition={reduceMotion ? { duration: 0 } : { duration: .45, ease: "easeOut" }} />
+          <div className="h-1 bg-muted" role="progressbar" aria-label="Generation progress" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
+            <motion.div className="h-full bg-foreground" animate={{ width: `${progress}%` }} transition={reduceMotion ? { duration: 0 } : { duration: 0.45, ease: [0.22, 1, 0.36, 1] }} />
           </div>
           <ol className="grid gap-3 p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-3">
           {GENERATION_STEPS.map((step) => {
@@ -216,17 +216,17 @@ export function GenerateView({ resumeId, jobId }: { resumeId: string; jobId: str
                 key={step.id}
                 layout={!reduceMotion}
                 className={cn(
-                  "relative flex min-h-[100px] items-center gap-3 overflow-hidden rounded-2xl border border-border bg-card px-4 py-4",
-                  status === "running" && "border-accent/60 bg-accent/5 shadow-[0_14px_30px_-22px_rgba(79,70,229,.6)]",
+                  "relative flex min-h-[96px] items-center gap-3 overflow-hidden rounded-2xl border border-border bg-card px-4 py-4 transition-colors",
+                  status === "running" && "border-foreground/50 bg-muted/60",
                   status === "done" && "border-success/25",
                   status === "error" && "border-red-500/40",
                 )}
               >
-                {status === "running" && !reduceMotion && <motion.span aria-hidden className="pointer-events-none absolute inset-0 rounded-2xl border border-accent/70" animate={{ opacity: [.3, 1, .3] }} transition={{ duration: 1.8, repeat: Infinity }} />}
-                <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground", status === "running" && "bg-accent/15 text-accent", status === "done" && "bg-success-soft text-success", status === "error" && "bg-red-500/10 text-red-600")}>
-                  {status === "done" ? <Check className="h-5 w-5" /> : status === "running" ? <LoaderCircle className={cn("h-5 w-5", !reduceMotion && "animate-spin")} /> : status === "error" ? <CircleAlert className="h-5 w-5" /> : <CircleDashed className="h-5 w-5" />}
+                {status === "running" && !reduceMotion && <motion.span aria-hidden className="pointer-events-none absolute inset-0 rounded-2xl border border-foreground/40" animate={{ opacity: [0.25, 0.85, 0.25] }} transition={{ duration: 1.6, repeat: Infinity }} />}
+                <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground", status === "running" && "bg-foreground text-background", status === "done" && "bg-success-soft text-success", status === "error" && "bg-red-500/10 text-red-600")}>
+                  {status === "done" ? <Check className="h-4 w-4" /> : status === "running" ? <LoaderCircle className={cn("h-4 w-4", !reduceMotion && "animate-spin")} /> : status === "error" ? <CircleAlert className="h-4 w-4" /> : <CircleDashed className="h-4 w-4" />}
                 </span>
-                <span className="min-w-0"><span className="block text-sm font-semibold">{step.label}</span><span className="mt-1 block text-[11px] font-bold uppercase tracking-[.13em] text-muted-foreground">{status === "idle" ? (failure ? "Not reached" : "Queued") : status === "done" ? "Complete" : status === "running" ? "In progress" : "Stopped"}</span></span>
+                <span className="min-w-0"><span className="block text-sm font-medium tracking-[-0.01em]">{step.label}</span><span className="mt-1 block font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">{status === "idle" ? (failure ? "Not reached" : "Queued") : status === "done" ? "Complete" : status === "running" ? "In progress" : "Stopped"}</span></span>
               </motion.li>
             );
           })}
@@ -253,7 +253,7 @@ export function GenerateView({ resumeId, jobId }: { resumeId: string; jobId: str
 
         {done && breakdown && (
           <div className="mt-10 grid gap-8 lg:grid-cols-[0.72fr_1.28fr]">
-            <div className="grid place-items-start rounded-3xl border border-border bg-card p-6 sm:p-8">
+            <div className="grid place-items-start rounded-2xl border border-border bg-card p-6 sm:p-8">
               <div className="mx-auto">
                 <div
                   className="grid h-40 w-40 place-items-center rounded-full"
@@ -261,7 +261,7 @@ export function GenerateView({ resumeId, jobId }: { resumeId: string; jobId: str
                     background: `conic-gradient(var(--accent) ${scoreValue * 3.6}deg, var(--border) 0deg)`,
                   }}
                 >
-                  <div className="grid h-28 w-28 place-items-center rounded-full bg-card font-display text-3xl">
+                  <div className="grid h-28 w-28 place-items-center rounded-full bg-card font-display text-3xl tabular-nums">
                     {scoreValue}
                   </div>
                 </div>
@@ -283,9 +283,12 @@ export function GenerateView({ resumeId, jobId }: { resumeId: string; jobId: str
                       <span className="text-muted-foreground">{metric.label}</span>
                       <span className="font-mono font-semibold tabular-nums">{metric.value}%</span>
                     </div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                    <div className="h-1 overflow-hidden rounded-full bg-muted">
                       <div
-                        className="h-full rounded-full bg-accent transition-all duration-300"
+                        className={cn(
+                          "h-full rounded-full transition-all duration-500",
+                          metric.value >= 75 ? "bg-success" : metric.value >= 45 ? "bg-foreground" : "bg-amber-500",
+                        )}
                         style={{ width: `${Math.max(0, Math.min(100, metric.value))}%` }}
                       />
                     </div>
