@@ -6,7 +6,7 @@ FROM base AS deps
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
-# Install dependencies based on the preferred package manager
+# Install dependencies based on npm lockfile
 COPY package.json package-lock.json* ./
 COPY scripts ./scripts
 RUN npm ci
@@ -17,30 +17,23 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# Generate Prisma Client during build
-RUN npx prisma generate
-
 # Next.js telemetry is disabled by default during build, but to be sure
-ENV NEXT_TELEMETRY_DISABLED 1
+ENV NEXT_TELEMETRY_DISABLED=1
 
-# Build the app
+# Build the app (runs prisma generate, copy-pdfjs-assets, and next build)
 RUN npm run build
 
 # Production image, copy all the files and run next
 FROM base AS runner
 WORKDIR /app
 
-ENV NODE_ENV production
-ENV NEXT_TELEMETRY_DISABLED 1
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
 
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
-# Copy Prisma schema and generated client for runtime if necessary
 COPY --from=builder /app/prisma ./prisma
-# It's important to have node_modules for Prisma to work in standalone mode, but next.js standalone copies most of it. We might need some prisma dependencies. 
-# Standalone output copies traced dependencies.
-
 COPY --from=builder /app/public ./public
 
 # Set the correct permission for prerender cache
@@ -56,7 +49,8 @@ USER nextjs
 
 EXPOSE 3000
 
-ENV PORT 3000
+ENV PORT=3000
+ENV HOSTNAME=0.0.0.0
 
 # server.js is created by next build from the standalone output
 # https://nextjs.org/docs/pages/api-reference/next-config-js/output
