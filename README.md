@@ -40,6 +40,14 @@ docker compose up -d --build
 
 The app runs at `http://localhost:3000` (health check at `/api/health`). Postgres binds to `127.0.0.1:55432` and Redis to `127.0.0.1:56379`. The optional Tectonic LaTeX service is under the `latex` profile (`docker compose --profile latex up`).
 
+> **Note on `db-init` showing stopped in Docker Desktop:** `db-init` is a one-shot initialization container (`restart: "no"`). It waits for Postgres to become healthy, runs `npx prisma db push --skip-generate && npx tsx prisma/seed.ts`, and exits cleanly with code `0` once all tables and 9 templates are synced. Only `postgres`, `redis`, and `app` stay running.
+
+When you update `.env` later (for example adding `GEMINI_API_KEY` or Google OAuth credentials), restart just the app container — no rebuild needed:
+
+```bash
+docker compose up -d app
+```
+
 ## Local setup (Node.js)
 
 Use Node.js 22+, npm, and PostgreSQL. Start the included development database with `docker compose up -d postgres`, then copy `.env.example` to `.env`. Set `AUTH_SECRET` to a fresh random value and configure Google OAuth (`AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`) for real sign-in. Its local callback is `http://localhost:3000/api/auth/callback/google`. `AUTH_DEMO_LOGIN=true` is for local demonstrations only. Set `AI_PROVIDER=gemini` and `GEMINI_API_KEY` for Gemini; an empty key selects the rules-based fallback.
@@ -66,6 +74,12 @@ npm run build
 ```
 
 `npm test` runs the automated unit tests (`scripts/run-tests.ts`) covering fabrication validation, AI coercion, ATS scoring, SSRF URL guarding, LaTeX injection, and mock provider behavior.
+
+## Environment & security notes
+
+- Keep `.env` local (it is gitignored). In production, set `AUTH_DEMO_LOGIN="false"`, use a strong random `AUTH_SECRET`, and configure Google OAuth redirect URLs.
+- AI endpoints are rate-limited against PostgreSQL, `/api/jd/import` blocks internal/private IPs and unsafe redirects (SSRF protection), and `/api/generate/stream` enforces auth + job ownership.
+- **Known optional future upgrades:** migrating `prisma` 6.19 → 8 (`prisma.config.ts`), wiring `latex-service/` (Tectonic) as an opt-in true-LaTeX compile mode, running BullMQ/Redis jobs in a separate worker container, and adding cover-letter generation / application tracking.
 
 ## Attribution and licensing
 
